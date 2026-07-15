@@ -1,0 +1,24 @@
+{
+  "title": "MRS MEGAPRESS/PRESS LCModel quantification baseline",
+  "version": "1.0.0",
+  "creators": [
+    {
+      "name": "Langbein, Frank C"
+    },
+    {
+      "name": "Shermer, Sophie"
+    }
+  ],
+  "description": "Reproducible Python workflows for building and evaluating an LCModel quantification baseline across MEGA-PRESS and PRESS magnetic resonance spectroscopy datasets.",
+  "license": "AGPL-3.0-or-later",
+  "keywords": [
+    "magnetic resonance spectroscopy",
+    "MRS",
+    "MEGA-PRESS",
+    "PRESS",
+    "LCModel",
+    "reproducibility"
+  ],
+  "upload_type": "software",
+  "access_right": "open"
+}

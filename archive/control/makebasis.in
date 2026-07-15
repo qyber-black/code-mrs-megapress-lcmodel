@@ -1,0 +1,153 @@
+ $seqpar
+ seq='STEAM'
+ echot=20.
+ fwhmba=.013
+ $end
+
+ $nmall
+ hzpppm=84.47
+ deltat=.0005
+ nunfil=2048
+ filbas='.lcmodel/mydata/output/test.basis'
+ filps='.lcmodel/mydata/output/basis.ps'
+ autosc=.false.
+ autoph=.false.
+ idbasi='test basis set (Dec-1996)'
+ $end
+
+ $nmeach
+ filraw='.lcmodel/test/raw/Ala_3.RAW'
+ metabo='Ala'
+ degzer=2.9
+ degppm=-11.
+ conc=100.
+ ppmapp=0., -.4
+ $end
+
+ $nmeach
+ filraw='.lcmodel/test/raw/Asp_3.RAW'
+ metabo='Asp'
+ degzer=2.9
+ degppm=-11.
+ conc=40.
+ ppmapp=0., -.4
+ $end
+
+ $nmeach
+ filraw='.lcmodel/test/raw/Cr_3.RAW'
+ metabo='Cr'
+ degzer=2.9
+ degppm=-11.
+ conc=50.
+ ppmapp=0., -.4
+ $end
+
+ $nmeach
+ filraw='.lcmodel/test/raw/GABA_3.RAW'
+ metabo='GABA'
+ degzer=2.9
+ degppm=-11.
+ conc=150.
+ ppmapp=0., -.4
+ $end
+
+ $nmeach
+ filraw='.lcmodel/test/raw/Glc_3.RAW'
+ metabo='Glc'
+ degzer=2.9
+ degppm=-11.
+ conc=300.
+ ppmapp=0., -.4
+ $end
+
+ $nmeach
+ filraw='.lcmodel/test/raw/Gln_3.RAW'
+ metabo='Gln'
+ degzer=2.9
+ degppm=-11.
+ conc=100.
+ ppmapp=0., -.4
+ $end
+
+ $nmeach
+ filraw='.lcmodel/test/raw/Glu_3.RAW'
+ metabo='Glu'
+ degzer=2.9
+ degppm=-11.
+ conc=50.
+ ppmapp=0., -.4
+ $end
+
+ $nmeach
+ filraw='.lcmodel/test/raw/GPC_3.RAW'
+ metabo='GPC'
+ degzer=0.
+ degppm=-11.
+ conc=25.8
+ ppmapp=0., -.4
+ $end
+
+ $nmeach
+ filraw='.lcmodel/test/raw/PCh_3.RAW'
+ metabo='PCh'
+ degzer=0.
+ degppm=-11.
+ conc=27.
+ ppmapp=0., -.4
+ $end
+
+ $nmeach
+ filraw='.lcmodel/test/raw/Ins_3.RAW'
+ metabo='Ins'
+ degzer=2.9
+ degppm=-11.
+ conc=200.
+ ppmapp=0., -.4
+ $end
+
+ $nmeach
+ filraw='.lcmodel/test/raw/Lac_3.RAW'
+ metabo='Lac'
+ degzer=2.9
+ degppm=-11.
+ conc=100.
+ ppmapp=0., -.4
+ $end
+
+ $nmeach
+ filraw='.lcmodel/test/raw/NAA_3.RAW'
+ metabo='NAA'
+ degzer=2.9
+ degppm=-11.
+ conc=50.
+ ppmapp=0., -.4
+ $end
+
+ $nmeach
+ filraw='.lcmodel/test/raw/NAAG_3.RAW'
+ metabo='NAAG'
+ degzer=2.9
+ degppm=-11.
+ conc=6.
+ ppmapp=0., -.4
+ $end
+
+ $nmeach
+ filraw='.lcmodel/test/raw/Acetate_3.RAW'
+ metabo='Scyllo'
+ degzer=27.5
+ degppm=0.
+ conc=100.
+ ppmapp=2., 1.6
+ ppmpk=1.915
+ xtrash=1.435
+ $end
+
+ $nmeach
+ filraw='.lcmodel/test/raw/Tau_3.RAW'
+ metabo='Tau'
+ degzer=2.9
+ degppm=-11.
+ conc=100.
+ ppmapp=0., -.4 
+ $end

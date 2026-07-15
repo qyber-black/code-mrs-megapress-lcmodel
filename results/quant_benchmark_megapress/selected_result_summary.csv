@@ -1,0 +1,3 @@
+variant,n_series,mean_mae,median_mae,source_win_counts
+diff,22,0.1562,0.1494,dicom:13;scanner_dat:9
+off,22,0.1673,0.1627,archived_raw:4;dicom:15;scanner_dat:3

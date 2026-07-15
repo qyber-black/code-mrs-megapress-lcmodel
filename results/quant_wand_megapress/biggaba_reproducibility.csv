@@ -1,0 +1,6 @@
+grouping,group,vendor,n_subjects,n_qc_pass,qc_pass_fraction,gaba_water_mean,gaba_water_std,gaba_water_cv_percent,gaba_cr_mean,gaba_cr_std,gaba_cr_cv_percent
+site,anteriorcingulate,Siemens,158,153,0.968354,5.04173,0.561068,11.1285,0.29851,0.0215237,7.21036
+site,occipital,Siemens,157,151,0.961783,6.36098,0.552215,8.68128,0.346058,0.0238854,6.90214
+site,rightauditory,Siemens,138,60,0.434783,7.72062,0.855642,11.0826,0.365803,0.0228024,6.23351
+site,smleft,Siemens,158,133,0.841772,5.44472,0.439838,8.07824,0.313794,0.02139,6.81657
+vendor,Siemens,Siemens,611,497,0.813421,5.8738,1.03684,17.652,0.32517,0.0329334,10.1281

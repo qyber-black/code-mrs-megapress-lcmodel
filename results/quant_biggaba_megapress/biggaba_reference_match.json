@@ -1,0 +1,57 @@
+{
+  "rows": [
+    {
+      "vendor": "GE",
+      "n_qc": 45,
+      "scored": true,
+      "our_raw_mean": 0.3426015746169643,
+      "our_sd": 0.044061345798335705,
+      "our_cv": 12.8608124021605,
+      "our_cal_mean": 0.14335137720299534,
+      "ref_mean": 0.123,
+      "ref_sd": 0.014,
+      "ref_cv": 11.5,
+      "dev_cal": 0.020351377202995347,
+      "dev_cal_sd": 1.4536698002139532,
+      "dev_raw_pct": 178.5378655422474,
+      "pass": true
+    },
+    {
+      "vendor": "Philips",
+      "n_qc": 101,
+      "scored": true,
+      "our_raw_mean": 0.2573151108929365,
+      "our_sd": 0.043328167441946244,
+      "our_cv": 16.83856314990152,
+      "our_cal_mean": 0.10766580849163863,
+      "ref_mean": 0.111,
+      "ref_sd": 0.013,
+      "ref_cv": 11.6,
+      "dev_cal": -0.003334191508361367,
+      "dev_cal_sd": -0.25647626987395133,
+      "dev_raw_pct": 131.81541521886174,
+      "pass": true
+    },
+    {
+      "vendor": "Siemens",
+      "n_qc": 26,
+      "scored": true,
+      "our_raw_mean": 0.2463385490514559,
+      "our_sd": 0.06013518353946694,
+      "our_cv": 24.411600933358475,
+      "our_cal_mean": 0.10307299464164596,
+      "ref_mean": 0.116,
+      "ref_sd": 0.012,
+      "ref_cv": 10.7,
+      "dev_cal": -0.012927005358354046,
+      "dev_cal_sd": -1.0772504465295039,
+      "dev_raw_pct": 112.36081814780682,
+      "pass": true
+    }
+  ],
+  "calibration_factor": 0.4184200769166493,
+  "max_normalised_mae": 0.09922106793959556,
+  "n_vendors_scored": 3,
+  "n_vendors_pass": 3,
+  "overall_pass": true
+}

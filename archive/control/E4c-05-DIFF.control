@@ -1,0 +1,20 @@
+ $LCMODL
+ OWNER = 'SMS, Swansea University'
+ KEY(1)=210387309
+ TITLE='LCM Analysis E4c-05-DIFF'
+ FILRAW='.lcmodel/mydata/raw/E4c-05-DIFF.RAW'
+ FILBAS='.lcmodel/basis-sets/MEGAPRESS_difference_Siemens_3T_kaiser.basis'
+ FILPS='.lcmodel/mydata/output/E4c-05-DIFF.ps'
+ lcsv=11,  filcsv='.lcmodel/mydata/output/E4c-05-DIFF.csv'
+ ltable=7, filtab='.lcmodel/mydata/output/E4c-05-DIFF.table'
+ lprint=6, filpri='.lcmodel/mydata/output/E4c-05-DIFF.dump'
+ lcoord=9, filcoo='.lcmodel/mydata/output/E4c-05-DIFF.coord'
+ HZPPPM= 123.225060
+ NUNFIL= 2048
+ DELTAT= 0.000800
+ PPMST = 4.2
+ PPMEND = 0.2
+ VITRO = T
+ SDDEGP = 0.
+ DEGPPM = 0.
+ $END

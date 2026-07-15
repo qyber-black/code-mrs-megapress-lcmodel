@@ -1,0 +1,29 @@
+<!--
+Canonical issue templates live under .gitlab/issue_templates/.
+This GitHub form is for the GitHub mirror only; prefer opening issues on
+https://qyber.black/mrs/code-mrs-megapress-lcmodel
+-->
+name: Question
+description: Ask about installation, datasets, or reproducibility. Prefer the GitLab host when possible.
+title: "[question]: "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Canonical repository: https://qyber.black/mrs/code-mrs-megapress-lcmodel
+        This GitHub repository is a mirror.
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: Describe what you are trying to do and what is unclear.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Include dataset source, command, or documentation page if relevant.
+    validations:
+      required: false

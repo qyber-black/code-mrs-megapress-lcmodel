@@ -1,0 +1,17 @@
+runs/
+.cache/
+external/
+.env
+venv/
+.venv/
+build/
+dist/
+*.egg-info/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.coord
+*.dump
+*.ps
+*.table
+.claude/

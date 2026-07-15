@@ -1,0 +1,95 @@
+{
+  "archive_raw_fidelity_csv": "results/quant_benchmark_megapress/archive_raw_fidelity_summary.csv",
+  "arms": [
+    {
+      "arm_id": "archived-raw",
+      "csv": "results/quant_benchmark_megapress/variants/archived-raw.csv",
+      "input_source": "archived_raw",
+      "preprocess_profile": "archived",
+      "spectra_rows": 290
+    },
+    {
+      "arm_id": "dicom-none",
+      "csv": "results/quant_benchmark_megapress/variants/dicom-none.csv",
+      "input_source": "dicom",
+      "preprocess_profile": "none",
+      "spectra_rows": 476
+    },
+    {
+      "arm_id": "dicom-b0-correct",
+      "csv": "results/quant_benchmark_megapress/variants/dicom-b0-correct.csv",
+      "input_source": "dicom",
+      "preprocess_profile": "b0-correct",
+      "spectra_rows": 476
+    },
+    {
+      "arm_id": "dicom-on-to-off-align",
+      "csv": "results/quant_benchmark_megapress/variants/dicom-on-to-off-align.csv",
+      "input_source": "dicom",
+      "preprocess_profile": "on-to-off-align",
+      "spectra_rows": 476
+    },
+    {
+      "arm_id": "dicom-dicom-realign-full",
+      "csv": "results/quant_benchmark_megapress/variants/dicom-dicom-realign-full.csv",
+      "input_source": "dicom",
+      "preprocess_profile": "dicom-realign-full",
+      "spectra_rows": 475
+    },
+    {
+      "arm_id": "scanner-none",
+      "csv": "results/quant_benchmark_megapress/variants/scanner-none.csv",
+      "input_source": "scanner_dat",
+      "preprocess_profile": "none",
+      "spectra_rows": 453
+    },
+    {
+      "arm_id": "scanner-dat-b0-correct",
+      "csv": "results/quant_benchmark_megapress/variants/scanner-dat-b0-correct.csv",
+      "input_source": "scanner_dat",
+      "preprocess_profile": "dat-b0-correct",
+      "spectra_rows": 454
+    },
+    {
+      "arm_id": "scanner-dat-realign-full",
+      "csv": "results/quant_benchmark_megapress/variants/scanner-dat-realign-full.csv",
+      "input_source": "scanner_dat",
+      "preprocess_profile": "dat-realign-full",
+      "spectra_rows": 453
+    },
+    {
+      "arm_id": "scanner-dat-off-reference",
+      "csv": "results/quant_benchmark_megapress/variants/scanner-dat-off-reference.csv",
+      "input_source": "scanner_dat",
+      "preprocess_profile": "dat-off-reference",
+      "spectra_rows": 454
+    },
+    {
+      "arm_id": "scanner-dat-pair-diff",
+      "csv": "results/quant_benchmark_megapress/variants/scanner-dat-pair-diff.csv",
+      "input_source": "scanner_dat",
+      "preprocess_profile": "dat-pair-diff",
+      "spectra_rows": 454
+    }
+  ],
+  "benchmark_root": "external/benchmark",
+  "control_profile": "megapress-archive-refined",
+  "ground_truth_comparison_detail_csv": "results/quant_benchmark_megapress/ground_truth_comparison_detail.csv",
+  "ground_truth_comparison_summary_csv": "results/quant_benchmark_megapress/ground_truth_comparison_summary.csv",
+  "ground_truth_comparison_summary_md": "results/quant_benchmark_megapress/ground_truth_comparison_summary.md",
+  "mae_summary_md": "results/quant_benchmark_megapress/mae_summary.md",
+  "metabolite_mae_across_series_csv": "results/quant_benchmark_megapress/metabolite_mae_across_series.csv",
+  "metabolite_mae_by_series_csv": "results/quant_benchmark_megapress/metabolite_mae_by_series.csv",
+  "metabolite_mae_stats_csv": "results/quant_benchmark_megapress/metabolite_mae_stats.csv",
+  "output_dir": "results/quant_benchmark_megapress",
+  "pairwise_raw_summary_csv": "results/quant_benchmark_megapress/pairwise_raw_summary.csv",
+  "per_metabolite_across_series_csv": "results/quant_benchmark_megapress/per_metabolite_across_series.csv",
+  "per_metabolite_metrics_csv": "results/quant_benchmark_megapress/per_metabolite_metrics.csv",
+  "quant_selection_by_series_csv": "results/quant_benchmark_megapress/quant_selection_by_series.csv",
+  "reconstruction_selection_csv": "results/quant_benchmark_megapress/reconstruction_selection_summary.csv",
+  "run_id": "quant_benchmark_megapress",
+  "run_root": "runs/quant_benchmark_megapress/benchmark-dat-profiles",
+  "selected_result_by_series_csv": "results/quant_benchmark_megapress/selected_result_by_series.csv",
+  "selected_result_summary_csv": "results/quant_benchmark_megapress/selected_result_summary.csv",
+  "summary_csv": "results/quant_benchmark_megapress/benchmark_mae_summary.csv"
+}

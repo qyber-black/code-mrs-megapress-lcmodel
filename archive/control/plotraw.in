@@ -1,0 +1,9 @@
+ $PLTRAW
+ HZPPPM=84.47
+ NUNFIL=2048
+ DELTAT=.0005
+ FILRAW='.lcmodel/mydata/raw/test-edit-off.RAW'
+ FILPS='.lcmodel/mydata/output/plotraw.ps'
+ DEGPPM=-11.
+ DEGZER=51.
+ $END

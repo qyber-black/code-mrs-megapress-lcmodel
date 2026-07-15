@@ -1,0 +1,46 @@
+<!--
+Canonical issue templates live under .gitlab/issue_templates/.
+This GitHub form is for the GitHub mirror only; prefer opening issues on
+https://qyber.black/mrs/code-mrs-megapress-lcmodel
+-->
+name: Bug report
+description: Report a reproducible problem with the LCModel baseline package. Prefer the GitLab host when possible.
+title: "[bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Canonical repository: https://qyber.black/mrs/code-mrs-megapress-lcmodel
+        This GitHub repository is a mirror.
+  - type: textarea
+    id: command
+    attributes:
+      label: Command
+      description: Paste the exact command and the relevant output.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: inputs
+    attributes:
+      label: Input status
+      description: Paste the relevant lines from mrs-megapress-lcmodel check-inputs.
+      render: text
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: Package version, Git tag, or commit hash.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Python version, operating system, and whether LCModel was auto-built or supplied.
+      render: text
+    validations:
+      required: false

@@ -1,0 +1,9 @@
+version = 1
+SPDX-PackageName = "MRS MEGAPRESS/PRESS LCModel quantification baseline"
+SPDX-PackageDownloadLocation = "https://qyber.black/mrs/code-mrs-megapress-lcmodel"
+
+[[annotations]]
+path = "**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2024-2026 Sophie Shermer <lw1660@gmail.com>", "2026 Frank C Langbein <frank@langbein.org>"]
+SPDX-License-Identifier = "AGPL-3.0-or-later"

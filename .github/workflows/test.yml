@@ -1,0 +1,25 @@
+# GitHub Actions mirror of `.gitlab-ci.yml` (canonical CI on qyber.black GitLab).
+# Keep the job steps in sync with the GitLab `test` job.
+name: test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install package and test tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+          python -m pip install reuse
+      - name: Run unit tests
+        run: make test
+      - name: Check REUSE licensing metadata
+        run: reuse lint

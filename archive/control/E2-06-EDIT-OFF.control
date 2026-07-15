@@ -1,0 +1,20 @@
+ $LCMODL
+ OWNER = 'SMS, Swansea University'
+ KEY(1)=210387309
+ TITLE='LCM Analysis E2-06-EDIT-OFF'
+ FILRAW='.lcmodel/mydata/raw/E2-06-EDIT-OFF.RAW'
+ FILBAS='.lcmodel/basis-sets/MEGAPRESS_edit_off_Siemens_3T.basis'
+ FILPS='.lcmodel/mydata/output/E2-06-EDIT-OFF.ps'
+ lcsv=11,  filcsv='.lcmodel/mydata/output/E2-06-EDIT-OFF.csv'
+ ltable=7, filtab='.lcmodel/mydata/output/E2-06-EDIT-OFF.table'
+ lprint=6, filpri='.lcmodel/mydata/output/E2-06-EDIT-OFF.dump'
+ lcoord=9, filcoo='.lcmodel/mydata/output/E2-06-EDIT-OFF.coord'
+ HZPPPM= 123.242875
+ NUNFIL= 2048
+ DELTAT= 0.000800
+ PPMST = 4.2
+ PPMEND = 0.2
+ VITRO = T
+ SDDEGP = 0.
+ DEGPPM = 0.
+ $END

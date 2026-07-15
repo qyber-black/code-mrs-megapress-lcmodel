@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+title: "MRS MEGAPRESS/PRESS LCModel quantification baseline"
+version: "1.0.0"
+message: "If you use this software baseline, please cite the associated paper or repository release."
+abstract: "Reproducible Python workflows for building and evaluating an LCModel quantification baseline across MEGA-PRESS and PRESS magnetic resonance spectroscopy datasets."
+keywords:
+  - "magnetic resonance spectroscopy"
+  - "MRS"
+  - "MEGA-PRESS"
+  - "PRESS"
+  - "LCModel"
+  - "reproducibility"
+authors:
+  - family-names: "Langbein"
+    given-names: "Frank C"
+    email: "frank@langbein.org"
+  - family-names: "Shermer"
+    given-names: "Sophie"
+    email: "lw1660@gmail.com"
+license: "AGPL-3.0-or-later"
+repository-code: "https://qyber.black/mrs/code-mrs-megapress-lcmodel"
+url: "https://qyber.black/mrs/code-mrs-megapress-lcmodel"

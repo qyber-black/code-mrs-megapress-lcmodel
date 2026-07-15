@@ -1,0 +1,20 @@
+# Canonical CI for https://qyber.black/mrs/code-mrs-megapress-lcmodel
+# The GitHub Actions workflow under .github/workflows/test.yml mirrors this job.
+image: python:3.11-bookworm
+
+stages:
+  - test
+
+variables:
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+before_script:
+  - python -m pip install --upgrade pip
+  - python -m pip install -e .
+  - python -m pip install reuse
+
+test:
+  stage: test
+  script:
+    - make test
+    - reuse lint

@@ -1,0 +1,41 @@
+ $SEQPAR
+ echot=20.
+ seq='STEAM'
+ fwhmba=.01
+ $END
+
+ $NMALL
+ HZPPPM=100.144386
+ DELTAT=.0005
+ NUNFIL=2048
+ FILBAS='.lcmodel/test/output/test-auto.basis'
+ FILPS='.lcmodel/test/output/basis-auto.ps'
+ AUTOSC=.TRUE.
+ AUTOPH=.TRUE.
+ IDBASI='Short test basis set (TE=20, TM=10) with Auto-Scaling & Auto-Phasing'
+ $END
+
+ $NMEACH
+ FILRAW='.lcmodel/test/raw/Cho_bruker_1.RAW'
+ METABO='Cho'
+ CONC=100.
+ CONCSC=100.
+ PPMAPP=0., -.4
+ XTRASH=.03
+ $END
+
+ $NMEACH
+ FILRAW='.lcmodel/test/raw/GABA_bruker_1.RAW'
+ METABO='GABA'
+ CONC=200.
+ CONCSC=100.
+ PPMAPP=0., -.4
+ $END
+
+ $NMEACH
+ FILRAW='.lcmodel/test/raw/Ins_bruker_1.RAW'
+ METABO='Ins'
+ CONC=200.
+ CONCSC=100.
+ PPMAPP=0., -.4
+ $END
