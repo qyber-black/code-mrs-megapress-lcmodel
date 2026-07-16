@@ -14,6 +14,7 @@ export WAND_ROOT
 export MPLCONFIGDIR
 
 PYTHON ?= $(shell if [ -x venv/bin/python ]; then echo venv/bin/python; elif [ -x .venv/bin/python ]; then echo .venv/bin/python; else echo python3; fi)
+FIDA_PYTHON ?= $(shell if [ -x ../code-mrsnet/venv/bin/python ]; then echo ../code-mrsnet/venv/bin/python; else echo $(PYTHON); fi)
 RUN_ID ?= $(shell date -u +%Y%m%dT%H%M%SZ)
 RUN_DIR ?= runs/$(RUN_ID)
 RESULT_DIR ?= results/$(RUN_ID)
@@ -41,8 +42,11 @@ DICOM_PREPROCESS_SUBSET ?=
 BENCHMARK_SERIES ?=
 STAGE1_QUANT_PREPROCESS ?= dat-b0-correct
 STAGE1_QUANT_APPLY ?=
+DECODER_EXPORT ?= ../../data/decoder-spectra/yae_fixed2_benchmark/yae_fixed2_benchmark_decoder_export.npz
+DECODER_METADATA ?= ../../data/decoder-spectra/yae_fixed2_benchmark/yae_fixed2_benchmark_decoder_export.json
+FIDA_LCMODEL_BASIS_ROOT ?= ../../data/fida-lcmodel-basis/linewidth_2.00
 
-.PHONY: help run setup-lcmodel check-inputs check-basis inventory inventory-scanner inspect-twix-layout prepare-archive reproduce-archive prepare-scanner-dat run-scanner-dat prepare-scanner-raw run-scanner-raw diagnose-scanner-edit-states compare-raw-sources compare-generated-raw-sources compare preprocess-sweep benchmark-matrix publish-benchmark-results export-benchmark-matrix compare-archive-raw-matrix compare-pairwise-raw-matrix plot-spectrum-diffs benchmark-dat-profiles benchmark-quant-grid compare-twix-dicom-raw compare-series-raw-gates diagnose-stage1-parity diagnose-tri-source-parity grid-stage-config grid-stage1-quant select-quant-config quant quant_benchmark_megapress quant_biggaba_megapress quant_biggaba_press quant_fitchallenge_press quant_wand_megapress biggaba-reference relative-baseline test
+.PHONY: help run setup-lcmodel check-inputs check-basis inventory inventory-scanner inspect-twix-layout prepare-archive reproduce-archive prepare-scanner-dat run-scanner-dat prepare-scanner-raw run-scanner-raw diagnose-scanner-edit-states compare-raw-sources compare-generated-raw-sources compare preprocess-sweep benchmark-matrix publish-benchmark-results export-benchmark-matrix compare-archive-raw-matrix compare-pairwise-raw-matrix plot-spectrum-diffs benchmark-dat-profiles benchmark-quant-grid decoder-hybrid prepare-fida-lcmodel-basis decoder-window-public decoder-window-fida diagnose-decoder-window-public diagnose-decoder-window-fida compare-twix-dicom-raw compare-series-raw-gates diagnose-stage1-parity diagnose-tri-source-parity grid-stage-config grid-stage1-quant select-quant-config quant quant_benchmark_megapress quant_biggaba_megapress quant_biggaba_press quant_fitchallenge_press quant_wand_megapress biggaba-reference relative-baseline test
 
 help:
 	@printf '%s\n' \
@@ -78,6 +82,11 @@ help:
 	  '  make benchmark-matrix            Fast 2-arm dev matrix (dicom-none + scanner-none).' \
 	  '  make benchmark-dat-profiles      Full scanner .dat preprocessing profile matrix + references.' \
 	  '  make benchmark-quant-grid        Source x preprocess quant grid (dicom, scanner_dat, archive).' \
+	  '  make decoder-hybrid             LCModel on full-spectrum DICOM spectra with YAE model-window roundtrip/denoised replacement.' \
+	  '  make decoder-window-public      Window-restricted LCModel on DICOM vs YAE roundtrip/denoised with public MEGA-PRESS basis.' \
+	  '  make decoder-window-fida        Same window-restricted comparison with generated FID-A-2D linewidth-2 basis.' \
+	  '  make diagnose-decoder-window-public  Verify decoder-window RAW replacements reproduce exported YAE tensors.' \
+	  '  make diagnose-decoder-window-fida    Same diagnostics for the FID-A decoder-window run.' \
 	  '  make select-quant-config         Per-series per-source MAE winners; QUANT_CONFIG_APPLY=1 writes info.json.' \
 	  '  make publish-benchmark-results   Publish CSVs/docs/plots from an existing matrix run.' \
 	  '  make export-benchmark-matrix     Alias for publish-benchmark-results (benchmark-matrix layout).' \
@@ -126,6 +135,9 @@ help:
 	  '  SCANNER_PREPROCESS_SUBSET=...   Scanner preprocess subset for benchmark-quant-grid.' \
 	  '  DICOM_PREPROCESS_SUBSET=...     DICOM preprocess subset for benchmark-quant-grid.' \
 	  '  QUANT_CONFIG_APPLY=1            Write quant_config winners into info.json via select-quant-config.' \
+	  '  DECODER_EXPORT=<path>           YAE decoder export .npz for decoder-hybrid.' \
+	  '  DECODER_METADATA=<path>         YAE decoder export .json for decoder-hybrid.' \
+	  '  FIDA_LCMODEL_BASIS_ROOT=<path>  Generated FID-A-2D LCModel BASIS root for decoder-window-fida.' \
 	  '  MRS_ARCHIVE_RAW_ROOT=<path>      Optional alternative LCModel RAW directory; defaults to tracked archive/raw/.'
 
 run:
@@ -420,6 +432,63 @@ benchmark-quant-grid: setup-lcmodel
 	  $(if $(DICOM_PREPROCESS_SUBSET),--dicom-preprocess-subset $(DICOM_PREPROCESS_SUBSET),) \
 	  $(foreach series,$(BENCHMARK_SERIES),--series $(series))
 	$(MAKE) publish-benchmark-results RUN_ID=$(RUN_ID) RUN_DIR=$(RUN_DIR) RESULT_DIR=$(RESULT_DIR) BENCHMARK_MATRIX_ROOT=$(BENCHMARK_MATRIX_ROOT)
+
+decoder-hybrid: setup-lcmodel
+	@mkdir -p $(RUN_DIR) $(RESULT_DIR)
+	$(PYTHON) -m mrs_megapress_lcmodel run-decoder-hybrid \
+	  --decoder-export $(DECODER_EXPORT) \
+	  --metadata $(DECODER_METADATA) \
+	  --output $(RUN_DIR)/decoder-hybrid \
+	  --results $(RESULT_DIR)/decoder-hybrid \
+	  --binary $(LCMODEL) \
+	  --control-profile megapress-archive-refined \
+	  --force
+
+prepare-fida-lcmodel-basis:
+	$(FIDA_PYTHON) ../../scripts/lcmodel_fida_basis/convert_fida_to_lcmodel_basis.py \
+	  --linewidths 2.0 \
+	  --validate-load
+
+decoder-window-public: setup-lcmodel
+	@mkdir -p $(RUN_DIR) $(RESULT_DIR)
+	$(PYTHON) -m mrs_megapress_lcmodel run-decoder-hybrid \
+	  --decoder-export $(DECODER_EXPORT) \
+	  --metadata $(DECODER_METADATA) \
+	  --output $(RUN_DIR)/decoder-window-public \
+	  --results $(RESULT_DIR)/decoder-window-public \
+	  --binary $(LCMODEL) \
+	  --control-profile megapress-archive-refined \
+	  --fit-window decoder \
+	  --force
+	$(MAKE) diagnose-decoder-window-public RUN_DIR=$(RUN_DIR) RESULT_DIR=$(RESULT_DIR)
+
+decoder-window-fida: setup-lcmodel prepare-fida-lcmodel-basis
+	@mkdir -p $(RUN_DIR) $(RESULT_DIR)
+	$(PYTHON) -m mrs_megapress_lcmodel run-decoder-hybrid \
+	  --basis-root $(FIDA_LCMODEL_BASIS_ROOT) \
+	  --decoder-export $(DECODER_EXPORT) \
+	  --metadata $(DECODER_METADATA) \
+	  --output $(RUN_DIR)/decoder-window-fida \
+	  --results $(RESULT_DIR)/decoder-window-fida \
+	  --binary $(LCMODEL) \
+	  --control-profile megapress-archive-refined \
+	  --fit-window decoder \
+	  --force
+	$(MAKE) diagnose-decoder-window-fida RUN_DIR=$(RUN_DIR) RESULT_DIR=$(RESULT_DIR)
+
+diagnose-decoder-window-public:
+	$(PYTHON) -m mrs_megapress_lcmodel diagnose-decoder-window \
+	  --run-root $(RUN_DIR)/decoder-window-public \
+	  --decoder-export $(DECODER_EXPORT) \
+	  --metadata $(DECODER_METADATA) \
+	  --output $(RESULT_DIR)/decoder-window-public/decoder_window_roundtrip_diagnostics.csv
+
+diagnose-decoder-window-fida:
+	$(PYTHON) -m mrs_megapress_lcmodel diagnose-decoder-window \
+	  --run-root $(RUN_DIR)/decoder-window-fida \
+	  --decoder-export $(DECODER_EXPORT) \
+	  --metadata $(DECODER_METADATA) \
+	  --output $(RESULT_DIR)/decoder-window-fida/decoder_window_roundtrip_diagnostics.csv
 
 select-quant-config:
 	@mkdir -p $(RUN_DIR)/quant-config

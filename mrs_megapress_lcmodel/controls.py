@@ -204,6 +204,18 @@ def control_options(
     raise ValueError(f"Unknown control profile/variant: {profile}/{variant}")
 
 
+def apply_control_overrides(
+    options: list[tuple[str, str | float | int]],
+    overrides: list[tuple[str, str | float | int]] | None = None,
+) -> list[tuple[str, str | float | int]]:
+    if not overrides:
+        return options
+    override_names = {name.lower() for name, _ in overrides}
+    merged = [(name, value) for name, value in options if name.lower() not in override_names]
+    merged.extend(overrides)
+    return merged
+
+
 def write_raw(path: Path, fid, id_text: str) -> None:
     with path.open("w") as handle:
         print(" $NMID", file=handle)
@@ -239,6 +251,7 @@ def write_control(
     water_concentration: float = DEFAULT_WATER_CONCENTRATION,
     water_attenuation: float = 1.0,
     metabolite_attenuation: float = 1.0,
+    control_overrides: list[tuple[str, str | float | int]] | None = None,
 ) -> None:
     with path.open("w") as handle:
         print("$LCMODL", file=handle)
@@ -263,6 +276,7 @@ def write_control(
         print("filcoo='out.coord'", file=handle)
         print("ltable=7", file=handle)
         print("lcoord=9", file=handle)
-        for name, value in control_options(profile, variant, hzpppm=hzpppm):
+        options = apply_control_overrides(control_options(profile, variant, hzpppm=hzpppm), control_overrides)
+        for name, value in options:
             print(f"{name}={value}", file=handle)
         print("$END", file=handle)

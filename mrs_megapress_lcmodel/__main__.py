@@ -19,6 +19,8 @@ from .compare import (
 )
 from .config import resolve_paths
 from .dicom_raw import DICOM_PREPROCESS_PROFILES, prepare_dicom_jobs
+from .decoder_diagnostics import diagnose_decoder_window_roundtrip
+from .decoder_hybrid import prepare_decoder_hybrid_jobs, run_decoder_hybrid
 from .inventory import (
     benchmark_sample_inventory,
     load_benchmark_series_config,
@@ -383,6 +385,50 @@ def main() -> None:
     p_refit.add_argument("--basis-tag", default="", help="Override the difference basis tag (kasier|govindaraju).")
     p_refit.add_argument("--binary", type=Path, default=Path(".cache/lcmodel/bin/lcmodel"))
 
+    p_decoder_hybrid_prepare = sub.add_parser(
+        "prepare-decoder-hybrid",
+        help="Prepare full-spectrum LCModel jobs with the DICOM model-window replaced by decoder tensors.",
+    )
+    add_common_paths(p_decoder_hybrid_prepare)
+    p_decoder_hybrid_prepare.add_argument("--decoder-export", type=Path, required=True)
+    p_decoder_hybrid_prepare.add_argument("--metadata", type=Path, required=True)
+    p_decoder_hybrid_prepare.add_argument("--output", type=Path, required=True)
+    p_decoder_hybrid_prepare.add_argument("--variant", choices=["off", "diff", "both"], default="both")
+    p_decoder_hybrid_prepare.add_argument("--source", choices=["roundtrip", "denoised", "both"], default="both")
+    p_decoder_hybrid_prepare.add_argument("--control-profile", choices=CONTROL_PROFILES, default="megapress-archive-refined")
+    p_decoder_hybrid_prepare.add_argument("--key", default="210387309")
+    p_decoder_hybrid_prepare.add_argument("--fit-window", choices=["full", "decoder"], default="full")
+    p_decoder_hybrid_prepare.add_argument("--limit-series", type=int, default=0)
+    p_decoder_hybrid_prepare.add_argument("--limit-spectra", type=int, default=0)
+
+    p_decoder_hybrid = sub.add_parser(
+        "run-decoder-hybrid",
+        help="Prepare, run, collect, and score full-spectrum decoder-hybrid LCModel jobs.",
+    )
+    add_common_paths(p_decoder_hybrid)
+    p_decoder_hybrid.add_argument("--decoder-export", type=Path, required=True)
+    p_decoder_hybrid.add_argument("--metadata", type=Path, required=True)
+    p_decoder_hybrid.add_argument("--output", type=Path, required=True)
+    p_decoder_hybrid.add_argument("--results", type=Path, default=None)
+    p_decoder_hybrid.add_argument("--binary", type=Path, default=Path(".cache/lcmodel/bin/lcmodel"))
+    p_decoder_hybrid.add_argument("--variant", choices=["off", "diff", "both"], default="both")
+    p_decoder_hybrid.add_argument("--source", choices=["roundtrip", "denoised", "both"], default="both")
+    p_decoder_hybrid.add_argument("--control-profile", choices=CONTROL_PROFILES, default="megapress-archive-refined")
+    p_decoder_hybrid.add_argument("--key", default="210387309")
+    p_decoder_hybrid.add_argument("--fit-window", choices=["full", "decoder"], default="full")
+    p_decoder_hybrid.add_argument("--limit-series", type=int, default=0)
+    p_decoder_hybrid.add_argument("--limit-spectra", type=int, default=0)
+    p_decoder_hybrid.add_argument("--force", action="store_true")
+
+    p_decoder_diag = sub.add_parser(
+        "diagnose-decoder-window",
+        help="Compare decoder-window RAW replacements against exported original/decoded tensors.",
+    )
+    p_decoder_diag.add_argument("--run-root", type=Path, required=True)
+    p_decoder_diag.add_argument("--decoder-export", type=Path, required=True)
+    p_decoder_diag.add_argument("--metadata", type=Path, required=True)
+    p_decoder_diag.add_argument("--output", type=Path, required=True)
+
     args = parser.parse_args()
 
     if args.command == "setup-lcmodel":
@@ -615,6 +661,53 @@ def main() -> None:
             water_scaling=args.water_scaling,
         )
         print(f"wrote {written} scanner-derived LCModel job(s) to {args.output}")
+        return
+
+    if args.command == "prepare-decoder-hybrid":
+        written = prepare_decoder_hybrid_jobs(
+            paths.benchmark_root,
+            paths.basis_root,
+            args.decoder_export,
+            args.metadata,
+            args.output,
+            variant=args.variant,
+            control_profile=args.control_profile,
+            key=args.key,
+            source=args.source,
+            fit_window=args.fit_window,
+            limit_series=args.limit_series,
+            limit_spectra=args.limit_spectra,
+        )
+        print(f"wrote {written} decoder-hybrid LCModel job(s) to {args.output}")
+        return
+
+    if args.command == "run-decoder-hybrid":
+        print(run_decoder_hybrid(
+            args.output,
+            benchmark_root=paths.benchmark_root,
+            basis_root=paths.basis_root,
+            decoder_export=args.decoder_export,
+            metadata_path=args.metadata,
+            lcmodel_binary=args.binary,
+            result_dir=args.results,
+            control_profile=args.control_profile,
+            key=args.key,
+            variant=args.variant,
+            source=args.source,
+            limit_series=args.limit_series,
+            limit_spectra=args.limit_spectra,
+            fit_window=args.fit_window,
+            force=args.force,
+        ))
+        return
+
+    if args.command == "diagnose-decoder-window":
+        print(diagnose_decoder_window_roundtrip(
+            args.run_root,
+            args.decoder_export,
+            args.metadata,
+            args.output,
+        ))
         return
 
     if args.command == "run-benchmark-matrix":
