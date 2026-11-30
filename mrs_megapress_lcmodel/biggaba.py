@@ -61,7 +61,9 @@ from .util import clean_name, path_for_publish
 
 VENDOR_BY_PREFIX = {"G": "GE", "P": "Philips", "S": "Siemens"}
 ACQUISITIONS = ("megapress", "press")
-EDIT_CONDITIONS = ("68", "80")  # Siemens Twix edit-condition suffixes
+# MEGA-PRESS acquisitions per subject: ``68`` is the TE 68 ms GABA+ experiment, ``80``
+# the separate TE 80 ms MM-suppressed experiment; both hold the two edit sub-spectra.
+EDIT_CONDITIONS = ("68", "80")
 
 # --- Tissue-corrected water scaling (Osprey OspreyQuantify.m / Gasparovic 2006) ---
 # MR-visible water concentration per compartment (mmol/kg) and 3T water T1/T2 (s).
@@ -78,6 +80,7 @@ def tissue_water_scaling(
     f_gm: float, f_wm: float, f_csf: float,
     *, tr: float = BIGGABA_TR, te: float = BIGGABA_TE,
     t1_metab: float = GABA_T1, t2_metab: float = GABA_T2,
+    te_water: float | None = None,
 ) -> tuple[float, float, float]:
     """Tissue- and relaxation-corrected water-scaling factors for LCModel.
 
@@ -87,12 +90,15 @@ def tissue_water_scaling(
     concentration with the CSF metabolite-dilution correction; ``atth2o`` the
     water-concentration-weighted relaxation attenuation; ``attmet`` the metabolite
     relaxation attenuation. Pure WM reduces to ~35880 (the LCModel default).
+    ``te_water`` is the echo time of the water reference when it differs from ``te``
+    (a substituted TE 80 ms reference).
     """
     frac = {"GM": f_gm, "WM": f_wm, "CSF": f_csf}
     conc_numer = sum(frac[t] * TISSUE_WATER_CONC[t] for t in frac)
     if conc_numer <= 0:
         return BIGGABA_WATER_CONCENTRATION, 1.0, 1.0
-    relax_w = {t: (1.0 - np.exp(-tr / TISSUE_WATER_T1[t])) * np.exp(-te / TISSUE_WATER_T2[t]) for t in frac}
+    te_w = te if te_water is None else te_water
+    relax_w = {t: (1.0 - np.exp(-tr / TISSUE_WATER_T1[t])) * np.exp(-te_w / TISSUE_WATER_T2[t]) for t in frac}
     atth2o = sum(frac[t] * TISSUE_WATER_CONC[t] * relax_w[t] for t in frac) / conc_numer
     wconc = conc_numer / (1.0 - f_csf) if f_csf < 1.0 else conc_numer
     attmet = (1.0 - np.exp(-tr / t1_metab)) * np.exp(-te / t2_metab)
@@ -238,19 +244,26 @@ def _index_subject_files(subj_dir: Path) -> dict[str, Path]:
     return files
 
 
-# MEGA-PRESS acquisitions per subject: ``68`` is the TE 68 ms GABA+ experiment,
-# ``80`` the separate TE 80 ms MM-suppressed experiment. Each holds both edit
-# sub-spectra; the LCModel jobs below use only ``68`` (the vendor bases are TE 68 ms).
-MEGA_CONDITIONS = ("68", "80")
-
-
 def _check_condition(condition: str) -> str:
+    """Validate a MEGA-PRESS condition; the LCModel jobs use only ``68`` (TE 68 ms bases)."""
     condition = str(condition)
-    if condition not in MEGA_CONDITIONS:
+    if condition not in EDIT_CONDITIONS:
         raise ValueError(
-            f"unknown Big GABA MEGA-PRESS condition {condition!r}; expected one of {MEGA_CONDITIONS}"
+            f"unknown Big GABA MEGA-PRESS condition {condition!r}; expected one of {EDIT_CONDITIONS}"
         )
     return condition
+
+
+# A water reference must be far stronger than the water-suppressed metabolite data
+# (about 100x in Big GABA). Some Siemens files are not (S6_MP S01-S06 TE 68 ms, about
+# 1.5x): coil weights and Klose ECC from them turn the spectrum into noise.
+WATER_REFERENCE_MIN_RATIO = 10.0
+
+
+def _water_reference_ratio(water_data: np.ndarray, data: np.ndarray) -> float:
+    """Peak raw magnitude of the water reference over that of the metabolite transients."""
+    peak = float(np.abs(data).max())
+    return float(np.abs(water_data).max()) / peak if peak > 0 else float("inf")
 
 
 # ---------------------------------------------------------------------------
@@ -335,7 +348,7 @@ def _twix_edit_counter(counters: dict, n_acquisitions: int) -> str:
 
 def _reconstruct_siemens_pair(
     edit_dat: Path, water_dat: Path, *, raw_data_correct: bool = False,
-    noise_decorrelation: bool = False,
+    noise_decorrelation: bool = False, alternative_water_dats: tuple[Path, ...] = (),
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict]:
     """Split one Siemens MEGA acquisition (TE 68 or 80 ms) into its two edit sub-spectra.
 
@@ -343,12 +356,32 @@ def _reconstruct_siemens_pair(
     (Minnesota ``svs_edit_859*``), 2 states, interleaved, 160 averages each, *inside* ``S<id>_GABA_68.dat`` (or ``_80.dat``) - NOT the ``_68``/``_80``
     file pair (those are the TE 68 ms GABA+ and TE 80 ms MM-suppressed
     experiments). Returns ``(fid_a, fid_b, water_fid, meta)``.
+
+    A water reference weaker than ``WATER_REFERENCE_MIN_RATIO`` times the metabolite
+    data is replaced by the first usable one in ``alternative_water_dats`` (the same
+    subject's other-TE reference, same session and coil); ``meta`` records which file
+    was used. Without a usable reference the acquisition fails.
     """
     data, meta = read_twix_data(edit_dat, raw_data_correct=raw_data_correct)
     counters = meta.pop("_counters", {}) or {}
-    water_data, _ = read_twix_data(
-        water_dat, require_acquisition_metadata=False, raw_data_correct=raw_data_correct
-    )
+    ratios = []
+    for candidate in (water_dat, *alternative_water_dats):
+        water_data, _ = read_twix_data(
+            candidate, require_acquisition_metadata=False, raw_data_correct=raw_data_correct
+        )
+        ratio = _water_reference_ratio(water_data, data)
+        ratios.append(f"{candidate.name} {ratio:.1f}x")
+        if ratio >= WATER_REFERENCE_MIN_RATIO:
+            break
+    else:
+        raise RuntimeError(
+            f"{edit_dat.name}: no usable water reference (signal over the metabolite data: "
+            f"{', '.join(ratios)}; needs {WATER_REFERENCE_MIN_RATIO:g}x)"
+        )
+    meta["water_reference"] = candidate
+    meta["water_reference_ratio"] = ratio
+    meta["water_reference_substituted"] = candidate != water_dat
+    meta["water_reference"] = candidate.name
     if noise_decorrelation:
         whiten = _noise_whitening_matrix(data)
         data = np.einsum("ij,pjk->pik", whiten, data)
@@ -563,9 +596,14 @@ def reconstruct_siemens_subject(
         if key not in files:
             raise RuntimeError(f"{subject.label}: missing Siemens file for '{key}'")
 
+    others = [c for c in EDIT_CONDITIONS if c != condition and f"{c}_h2o" in files]
     fid_a, fid_b, water, meta = _reconstruct_siemens_pair(
-        files[condition], files[f"{condition}_h2o"], noise_decorrelation=noise_decorrelation
+        files[condition], files[f"{condition}_h2o"], noise_decorrelation=noise_decorrelation,
+        alternative_water_dats=tuple(files[f"{c}_h2o"] for c in others),
     )
+    water_condition = condition
+    if meta["water_reference_substituted"]:
+        water_condition = next(c for c in others if files[f"{c}_h2o"].name == meta["water_reference"])
     return _finish_reconstruction(
         subject,
         fid_a=fid_a, water_a=water, meta_a=meta, path_a=files[condition],
@@ -573,7 +611,13 @@ def reconstruct_siemens_subject(
         raw_transform=raw_transform, raw_scale=raw_scale,
         ecc=ecc, subspec_align=subspec_align,
         water_removal=water_removal, reference_off=reference_off,
-        extra_meta={"condition": condition},
+        extra_meta={
+            "condition": condition,
+            "water_reference": meta["water_reference"],
+            "water_reference_ratio": meta["water_reference_ratio"],
+            "water_reference_substituted": meta["water_reference_substituted"],
+            "water_reference_te_s": int(water_condition) / 1000.0,
+        },
         label_a=meta["edit_split"][5:] + "0", label_b=meta["edit_split"][5:] + "1",
     )
 
@@ -1074,7 +1118,9 @@ def prepare_biggaba_jobs(
         site_key = subject.site.replace("_MP", "")
         fractions = tissue_fractions.get((subject.vendor, site_key, subject.subject))
         if fractions is not None:
-            wconc, atth2o, attmet = tissue_water_scaling(*fractions)
+            wconc, atth2o, attmet = tissue_water_scaling(
+                *fractions, te_water=recon.meta.get("water_reference_te_s")
+            )
             tissue_meta = {"tissue_corrected": True, "fGM": fractions[0], "fWM": fractions[1], "fCSF": fractions[2]}
         else:
             wconc, atth2o, attmet = water_concentration, 1.0, 1.0

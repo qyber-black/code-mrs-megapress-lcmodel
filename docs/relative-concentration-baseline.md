@@ -35,7 +35,7 @@ _archived-raw is a replay of preserved LCModel RAW - **not bit-reproducible**; t
 
 Source: `results/quant_biggaba_megapress/biggaba_metabolite_relative.csv` (+ `biggaba_reference_match.json`). There is no per-subject truth in vivo, so relative concentrations are judged by their physiological plausibility (median metab/Cr within a 3T literature band - the edit-off medians are tissue-molar, e.g. NAA/Cr ~1.3) and their **consistency** (CV across subjects, the scale-invariant reproducibility). The one metabolite with a published value, **GABA+/Cr**, is scored formally against the Big GABA consensus.
 
-**GABA+/Cr vs published Big GABA (Mikkelsen 2017/2019):** global calibration x0.418, max-normalised MAE 0.099, 3/3 scored vendors match -> **overall PASS**. (Calibration removes a single global scale offset; it does not affect the relative pattern or the CVs.)
+**GABA+/Cr vs published Big GABA (Mikkelsen 2017/2019):** global calibration x0.437, max-normalised MAE 0.124, 3/3 scored vendors match -> **overall PASS**. (Calibration removes a single global scale offset; it does not affect the relative pattern or the CVs.)
 
 Medians are tissue-molar (NAA/Cr ~1.3). **in range** = median within a physiological 3T literature band; **consistent** = metab/Cr CV within the reproducibility ceiling.
 
@@ -55,12 +55,12 @@ Medians are tissue-molar (NAA/Cr ~1.3). **in range** = median within a physiolog
 | Philips | mI | 95 | 0.624 (12%) | 0.478 (11%) | [ok] | [ok] |
 | Philips | GSH | 1 | 0.27 (0%) | 0.2 (0%) | [ok] | - |
 | Philips | GABA | 101 | 0.254 (17%) | 0.195 (14%) | - | [ok] |
-| Siemens | NAA | 30 | 1.38 (9%) | 1 (0%) | [ok] | [ok] |
-| Siemens | Glu | 30 | 0.797 (8%) | 0.601 (10%) | [ok] | [ok] |
-| Siemens | Gln | 29 | 0.204 (17%) | 0.15 (14%) | [ok] | [ok] |
-| Siemens | mI | 30 | 0.816 (12%) | 0.584 (18%) | [ok] | [ok] |
+| Siemens | NAA | 60 | 1.35 (8%) | 1 (0%) | [ok] | [ok] |
+| Siemens | Glu | 59 | 0.765 (11%) | 0.576 (8%) | [ok] | [ok] |
+| Siemens | Gln | 57 | 0.19 (24%) | 0.142 (19%) | [ok] | [ok] |
+| Siemens | mI | 60 | 0.778 (11%) | 0.584 (16%) | [ok] | [ok] |
 | Siemens | GSH | 0 | - | - | - | - |
-| Siemens | GABA | 27 | 0.246 (27%) | 0.17 (30%) | - | [x] |
+| Siemens | GABA | 50 | 0.209 (18%) | 0.157 (16%) | - | [ok] |
 
 ## Big GABA (in-vivo) - short-TE PRESS relative concentrations
 

@@ -30,7 +30,7 @@ phantom,dicom,off,mI,0.1146,0.0728-0.1563,r=0.838;arm=dicom-b0-correct
 phantom,scanner-dat,off,mI,0.1036,0.0718-0.1354,r=0.523;arm=scanner-none
 phantom,dicom,off,Tau,0.1258,0.0850-0.1666,r=0.914;arm=dicom-b0-correct
 phantom,scanner-dat,off,Tau,0.1331,0.0907-0.1755,r=0.960;arm=scanner-dat-realign-full
-biggaba,all-vendors,diff,GABA+/Cr,0.099,,calibration=x0.418;verdict=PASS
+biggaba,all-vendors,diff,GABA+/Cr,0.124,,calibration=x0.437;verdict=PASS
 biggaba,GE,off,NAA,1.346,5.71671,consistent=yes
 biggaba,GE,off,Glu,0.773,9.67299,consistent=yes
 biggaba,GE,off,Gln,0.19,14.9637,consistent=yes
@@ -43,12 +43,12 @@ biggaba,Philips,off,Gln,0.174,22.0413,consistent=yes
 biggaba,Philips,off,mI,0.624,11.7395,consistent=yes
 biggaba,Philips,off,GSH,0.27,0,consistent=
 biggaba,Philips,off,GABA,0.253559,16.8386,consistent=yes
-biggaba,Siemens,off,NAA,1.3755,8.51776,consistent=yes
-biggaba,Siemens,off,Glu,0.797,8.34924,consistent=yes
-biggaba,Siemens,off,Gln,0.204,16.5333,consistent=yes
-biggaba,Siemens,off,mI,0.816,12.1628,consistent=yes
+biggaba,Siemens,off,NAA,1.3465,8.00689,consistent=yes
+biggaba,Siemens,off,Glu,0.765,10.9688,consistent=yes
+biggaba,Siemens,off,Gln,0.19,23.5701,consistent=yes
+biggaba,Siemens,off,mI,0.778,11.4065,consistent=yes
 biggaba,Siemens,off,GSH,,,consistent=
-biggaba,Siemens,off,GABA,0.245749,26.8622,consistent=no
+biggaba,Siemens,off,GABA,0.209245,18.1623,consistent=yes
 biggaba,GE,press,NAA,1.463,6.51749,consistent=yes
 biggaba,GE,press,Glu,1.5485,11.2146,consistent=yes
 biggaba,GE,press,Gln,0.579,30.9861,consistent=no

@@ -98,9 +98,10 @@ basis control give GABA CRLB **8-14 %SD** on clean subjects, clustered at GABA+/
 
 **Residual failures are per-subject data quality, not plumbing.** A minority of subjects have
 difference spectra too degraded (unstable water, motion, weak edit) for any reference to rescue,
-or a low-average `_H2O` reference (S6_MP: water scaling blows up - its `.dat` is *not* corrupt,
-LFS OID matches the official source; the mapvbvd header warning is benign). These are handled by
-**QC exclusion**, as in the Big GABA papers. See `runs/quant_biggaba_megapress/biggaba_reproducibility.md`
+and are handled by **QC exclusion**, as in the Big GABA papers. A water reference with under 10x
+the metabolite signal (`WATER_REFERENCE_MIN_RATIO`; S6_MP S01-S06 TE 68 ms hold about 1/100 of the
+normal water signal, though their `.dat` files match the official source) is replaced by the
+subject's other-TE reference, and the water scaling uses that reference's echo time. See `runs/quant_biggaba_megapress/biggaba_reproducibility.md`
 for the QC-passing cohort numbers and exclusion accounting.
 
 The `make quant_biggaba_megapress` output stays in `runs/quant_biggaba_megapress/` (not auto-published to `results/`);

@@ -28,15 +28,15 @@ per-vendor pattern + CV are tested (`biggaba_reference_match`).
 ## Headline results - all three vendors scored and pass
 
 Full 3-vendor cohort with the **default `megapress-biggaba`** (stiff-baseline) profile: global
-calibration x0.418, **max-normalised MAE 0.099**, **3/3 vendors scored, 3/3 match -> overall PASS**.
+calibration x0.437, **max-normalised MAE 0.124**, **3/3 vendors scored, 3/3 match -> overall PASS**.
 
 | Vendor | n (QC) | calibrated GABA+/Cr | published | CV (ours / pub) | verdict |
 | --- | --- | --- | --- | --- | --- |
-| GE | 45 | 0.143 | 0.123 | 13 % / 11.5 % | [ok] |
-| Philips | 101 | 0.108 | 0.111 | 17 % / 11.6 % | [ok] |
-| Siemens | 26 | 0.103 | 0.116 | 24 % / 10.7 % | [ok] |
+| GE | 45 | 0.150 | 0.123 | 13 % / 11.5 % | [ok] |
+| Philips | 101 | 0.113 | 0.111 | 17 % / 11.6 % | [ok] |
+| Siemens | 53 | 0.098 | 0.116 | 23 % / 10.7 % | [ok] |
 
-The explicit-MM3co `megapress-biggaba-mm3co-gsoft` profile lowers this cross-vendor MAE to **0.065**
+The explicit-MM3co `megapress-biggaba-mm3co-gsoft` profile lowers this cross-vendor MAE to **0.068**
 and lifts QC yield (GE 45->58, Philips to 97) - but reports GABA+ on the combined `GABA+MM30`
 (whole-peak) scale, which overshoots the GABA+/Cr QC ceiling on WAND (near-total QC failure). So the
 stiff baseline is kept as the reliable default and gsoft is a documented per-dataset refinement (needs
@@ -63,9 +63,9 @@ beyond GABA: the whole edit-off spectrum quantifies to literature-consistent, re
   median GABA CRLB 66-999 -> 4-6 %SD.
 - **Macromolecule handling - stiff baseline is the default; explicit MM3co is a refinement.** The
   default stiff spline baseline (`dkntmn=0.55`) absorbs the ~3.0 ppm co-edited MM uniformly (Big GABA
-  consensus; MAE 0.099, robust QC). Modelling MM3co explicitly via LCModel's `CHSIMU`/`CHCOMB`
+  consensus; MAE 0.124, robust QC). Modelling MM3co explicitly via LCModel's `CHSIMU`/`CHCOMB`
   (Osprey's method, not a `.basis` edit - `megapress-biggaba-mm3co-gsoft`: a 3.0 ppm MM Gaussian + a
-  soft `GABA/MM30=1.0` constraint) cuts the cross-vendor MAE to **0.065**, lifts QC yield, and recovers
+  soft `GABA/MM30=1.0` constraint) cuts the cross-vendor MAE to **0.068**, lifts QC yield, and recovers
   a physical GABA-only split (unconstrained fixedGauss collapses GABA->0 - GABA and MM are collinear at
   3.0 ppm, only the sum is stable). **But** it reports GABA+ as the combined `GABA+MM30` (whole-peak)
   value, on a higher scale that overshoots the fixed GABA+/Cr QC ceiling for other cohorts (WAND: QC

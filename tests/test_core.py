@@ -1873,6 +1873,22 @@ class BigGabaTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 reconstruct(subject, condition="70")
 
+    def test_water_reference_ratio_and_water_te(self):
+        from mrs_megapress_lcmodel.biggaba import (
+            WATER_REFERENCE_MIN_RATIO,
+            _water_reference_ratio,
+            tissue_water_scaling,
+        )
+
+        metab = np.full((4, 2, 3), 1e-4 + 0j)
+        self.assertGreaterEqual(_water_reference_ratio(np.full((4, 2, 2), 1e-2), metab), WATER_REFERENCE_MIN_RATIO)
+        self.assertLess(_water_reference_ratio(np.full((4, 2, 2), 1.5e-4), metab), WATER_REFERENCE_MIN_RATIO)
+        same = tissue_water_scaling(0.5, 0.4, 0.1)
+        self.assertEqual(tissue_water_scaling(0.5, 0.4, 0.1, te_water=0.068), same)
+        longer = tissue_water_scaling(0.5, 0.4, 0.1, te_water=0.080)
+        self.assertEqual((longer[0], longer[2]), (same[0], same[2]))
+        self.assertLess(longer[1], same[1])
+
     def test_twix_edit_counter(self):
         from mrs_megapress_lcmodel.biggaba import _twix_edit_counter
 

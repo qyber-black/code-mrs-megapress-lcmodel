@@ -15,7 +15,7 @@ scale (Big GABA, WAND, fitting challenge). Lower is better.
 | Dataset | Kind | Key result |
 | --- | --- | --- |
 | Phantom benchmark | in-vitro, ground truth | reproducible DICOM/`.dat`: GABA nMAE 0.18/0.20, Glu 0.38/0.40, NAA 0.02; singlets tighter on (non-reproducible) archived-raw |
-| Big GABA MEGA-PRESS | in-vivo, 3 vendors | GABA+/Cr vs published: **MAE 0.099, 3/3 vendors PASS** |
+| Big GABA MEGA-PRESS | in-vivo, 3 vendors | GABA+/Cr vs published: **MAE 0.124, 3/3 vendors PASS** |
 | Big GABA PRESS | in-vivo, short-TE | 208/219 QC; NAA/tCr 1.37-1.46, Glu 1.28-1.55 (physiological) |
 | Fitting challenge | synthetic, ground truth | core-metabolite mean nMAE **0.184** (NAA 4 %, Glu 11 % rel-err) |
 | WAND | in-vivo, single-site | GABA+/Cr **CV 6-7 %** across four voxels, 611 subject-voxels |
@@ -66,15 +66,15 @@ better on exactly the metabolite that matters. Pearson r stays high across sourc
 
 ## Big GABA - MEGA-PRESS GABA+ (in-vivo, cross-vendor)
 
-Default `megapress-biggaba` (stiff baseline / kasier basis). One global calibration factor (x0.418)
+Default `megapress-biggaba` (stiff baseline / kasier basis). One global calibration factor (x0.437)
 removed, then the per-vendor pattern and CV tested against the published Big GABA consensus (Mikkelsen
-2017 / 2019). **Max-normalised MAE 0.099, all three vendors scored and match -> PASS.**
+2017 / 2019). **Max-normalised MAE 0.124, all three vendors scored and match -> PASS.**
 
 | Vendor | n (QC) | calibrated GABA+/Cr | published | CV (ours / pub) |
 | --- | --- | --- | --- | --- |
-| GE | 45 | 0.143 | 0.123 | 13 % / 11.5 % |
-| Philips | 101 | 0.108 | 0.111 | 17 % / 11.6 % |
-| Siemens | 26 | 0.103 | 0.116 | 24 % / 10.7 % |
+| GE | 45 | 0.150 | 0.123 | 13 % / 11.5 % |
+| Philips | 101 | 0.113 | 0.111 | 17 % / 11.6 % |
+| Siemens | 53 | 0.098 | 0.116 | 23 % / 10.7 % |
 
 The all-metabolite edit-off concentrations are physiological and reproducible (NAA/Cr ~= 1.3, Glu/Cr ~=
 0.7-0.8, mI/Cr ~= 0.6-0.8), so the pipeline generalises beyond GABA.
@@ -86,12 +86,12 @@ All share the reconstruction + edit-off fit; only the difference fit changes
 
 | Approach | MAE | QC-scored n (GE/Phil/Sie) | note |
 | --- | --- | --- | --- |
-| **stiff-baseline, kasier (adopted)** | **0.099** | 45 / 101 / 26 | robust QC on all datasets |
-| stiff-baseline, govindaraju | 0.018 | **12** / 92 / 23 | per-vendor spot-on, but low GE yield |
-| mm3co-fixedGauss, kasier | 0.062 | 58 / 93 / 29 | GABA-only collapses (collinear) |
-| mm3co-gsoft, kasier | 0.065 | 58 / 97 / 29 | recovers GABA-only + Philips yield |
+| **stiff-baseline, kasier (adopted)** | **0.124** | 45 / 101 / 53 | robust QC on all datasets |
+| stiff-baseline, govindaraju | 0.047 | **12** / 92 / 49 | closest per vendor, but low GE yield |
+| mm3co-fixedGauss, kasier | 0.059 | 58 / 93 / 58 | GABA-only collapses (collinear) |
+| mm3co-gsoft, kasier | 0.068 | 58 / 97 / 58 | recovers GABA-only + Philips yield |
 
-The govindaraju basis reproduces the published pattern almost exactly (MAE 0.018) but rejects most GE
+The govindaraju basis reproduces the published pattern most closely (MAE 0.047) but rejects most GE
 subjects (45->12); MM3co-gsoft lowers the MAE and lifts yield but reports GABA+ on the higher whole-peak
 scale (breaks WAND QC). Stiff/kasier is the reliable default; the others are documented alternatives
 with those tradeoffs. The per-spectrum `predicted_concentrations.csv` holds every variant's prediction.
@@ -147,7 +147,7 @@ difficulty, not the pipeline).
 Two ground-truth datasets (phantom in-vitro, fitting challenge synthetic) fix relative-concentration
 **accuracy**: the well-determined metabolites quantify to a few percent, GABA/Glu are the hard cases.
 The in-vivo datasets show the same pipeline **generalises**: Big GABA matches the published multi-vendor
-GABA+/Cr consensus (MAE 0.099, 3/3 PASS) and WAND reproduces GABA+/Cr at 6-7 % CV single-site. The
+GABA+/Cr consensus (MAE 0.124, 3/3 PASS) and WAND reproduces GABA+/Cr at 6-7 % CV single-site. The
 consistent story across in-vitro, synthetic, and in-vivo - with the approach tradeoffs made explicit -
 is what makes this a reliable, publishable LCModel baseline.
 
