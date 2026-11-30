@@ -238,6 +238,21 @@ def _index_subject_files(subj_dir: Path) -> dict[str, Path]:
     return files
 
 
+# MEGA-PRESS acquisitions per subject: ``68`` is the TE 68 ms GABA+ experiment,
+# ``80`` the separate TE 80 ms MM-suppressed experiment. Each holds both edit
+# sub-spectra; the LCModel jobs below use only ``68`` (the vendor bases are TE 68 ms).
+MEGA_CONDITIONS = ("68", "80")
+
+
+def _check_condition(condition: str) -> str:
+    condition = str(condition)
+    if condition not in MEGA_CONDITIONS:
+        raise ValueError(
+            f"unknown Big GABA MEGA-PRESS condition {condition!r}; expected one of {MEGA_CONDITIONS}"
+        )
+    return condition
+
+
 # ---------------------------------------------------------------------------
 # Siemens reconstruction
 # ---------------------------------------------------------------------------
@@ -302,14 +317,30 @@ def _normalise_global_phase(fid: np.ndarray) -> np.ndarray:
     return fid * np.exp(-1j * np.angle(fid[0]))
 
 
+def _twix_edit_counter(counters: dict, n_acquisitions: int) -> str:
+    """Name of the Twix loop counter that carries the two MEGA edit states.
+
+    WIP 529 (``svs_edit_529``) puts the edit state on ``Eco``; the Minnesota
+    ``svs_edit_859*`` sequences put it on ``Ide``.
+    """
+    for name in ("Eco", "Ide"):
+        values = np.asarray(counters.get(name, []))
+        if values.size == n_acquisitions and len(np.unique(values)) == 2:
+            return name
+    found = {name: np.unique(np.asarray(counters.get(name, []))).tolist() for name in ("Eco", "Ide")}
+    raise RuntimeError(
+        f"expected a 2-state Eco or Ide edit counter over {n_acquisitions} acquisitions, got {found}"
+    )
+
+
 def _reconstruct_siemens_pair(
     edit_dat: Path, water_dat: Path, *, raw_data_correct: bool = False,
     noise_decorrelation: bool = False,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict]:
-    """Split one Siemens TE68 acquisition into its two edit sub-spectra.
+    """Split one Siemens MEGA acquisition (TE 68 or 80 ms) into its two edit sub-spectra.
 
-    The MEGA edit dimension is the Twix ``Eco`` counter (2 states, interleaved,
-    160 averages each) *inside* ``S<id>_GABA_68.dat`` - NOT the ``_68``/``_80``
+    The MEGA edit dimension is the Twix ``Eco`` counter (WIP 529) or ``Ide`` counter
+    (Minnesota ``svs_edit_859*``), 2 states, interleaved, 160 averages each, *inside* ``S<id>_GABA_68.dat`` (or ``_80.dat``) - NOT the ``_68``/``_80``
     file pair (those are the TE 68 ms GABA+ and TE 80 ms MM-suppressed
     experiments). Returns ``(fid_a, fid_b, water_fid, meta)``.
     """
@@ -326,18 +357,17 @@ def _reconstruct_siemens_pair(
     combined = combine_coils(data, weights)  # (points, acquisitions)
     water_fid = combine_coils(water_data, weights).mean(axis=1)
 
-    eco = np.asarray(counters.get("Eco", []))
-    if eco.size != combined.shape[1] or len(np.unique(eco)) != 2:
-        raise RuntimeError(
-            f"{edit_dat.name}: expected a 2-state Eco edit counter over "
-            f"{combined.shape[1]} acquisitions, got {np.unique(eco).tolist()}"
-        )
+    try:
+        counter = _twix_edit_counter(counters, combined.shape[1])
+    except RuntimeError as exc:
+        raise RuntimeError(f"{edit_dat.name}: {exc}") from None
+    eco = np.asarray(counters[counter])
     states = np.unique(eco)
     dwell = float(meta["deltat"])
     fid_a, meta_a = _align_average(combined[:, eco == states[0]], dwell)
     fid_b, _ = _align_average(combined[:, eco == states[1]], dwell)
     meta.update(meta_a)
-    meta["edit_split"] = "twix_eco"
+    meta["edit_split"] = f"twix_{counter.lower()}"
     return fid_a, fid_b, water_fid, meta
 
 
@@ -515,32 +545,36 @@ def reconstruct_siemens_subject(
     water_removal: bool = True,
     reference_off: bool = True,
     noise_decorrelation: bool = False,
+    condition: str = "68",
 ) -> BigGabaReconstruction:
     """Full Siemens reconstruction following Osprey's MEGA processing order.
 
-    Uses the **TE 68 ms GABA+ acquisition only** (``S<id>_GABA_68.dat``), whose two
-    edit sub-spectra are interleaved on the Twix ``Eco`` counter. (``_80.dat`` is the
-    separate TE 80 ms MM-suppressed experiment, not the edit-ON condition.) Each
+    Uses one acquisition, ``S<id>_GABA_<condition>.dat`` with its ``_H2O`` water
+    reference: ``condition="68"`` (default) is the TE 68 ms GABA+ experiment,
+    ``"80"`` the separate TE 80 ms MM-suppressed experiment. Within either file the
+    two edit sub-spectra are interleaved on the Twix ``Eco`` counter. Each
     sub-spectrum is coil-combined and robustly F&P-averaged, then the shared MEGA
     tail applies Klose ECC, NAA-region OFF/ON classification, residual-water
     sub-spectrum alignment, Cr referencing, difference, HLSVD water removal.
     """
+    condition = _check_condition(condition)
     files = subject.files
-    for key in ("68", "68_h2o"):
+    for key in (condition, f"{condition}_h2o"):
         if key not in files:
             raise RuntimeError(f"{subject.label}: missing Siemens file for '{key}'")
 
     fid_a, fid_b, water, meta = _reconstruct_siemens_pair(
-        files["68"], files["68_h2o"], noise_decorrelation=noise_decorrelation
+        files[condition], files[f"{condition}_h2o"], noise_decorrelation=noise_decorrelation
     )
     return _finish_reconstruction(
         subject,
-        fid_a=fid_a, water_a=water, meta_a=meta, path_a=files["68"],
-        fid_b=fid_b, water_b=water, path_b=files["68"],
+        fid_a=fid_a, water_a=water, meta_a=meta, path_a=files[condition],
+        fid_b=fid_b, water_b=water, path_b=files[condition],
         raw_transform=raw_transform, raw_scale=raw_scale,
         ecc=ecc, subspec_align=subspec_align,
         water_removal=water_removal, reference_off=reference_off,
-        label_a="eco0", label_b="eco1",
+        extra_meta={"condition": condition},
+        label_a=meta["edit_split"][5:] + "0", label_b=meta["edit_split"][5:] + "1",
     )
 
 
@@ -660,7 +694,7 @@ def _philips_water_average(ref: np.ndarray) -> np.ndarray:
 def _reconstruct_philips_pair(
     act_sdat: Path, act_spar: Path, ref_sdat: Path, ref_spar: Path,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict]:
-    """Split one Philips TE68 acquisition into its two edit sub-spectra.
+    """Split one Philips MEGA acquisition (TE 68 or 80 ms) into its two edit sub-spectra.
 
     Philips SDAT is already coil-combined. The MEGA edit dimension is the strict
     row alternation: consecutive rows differ by ~180 deg at FID[0], and the two
@@ -694,23 +728,29 @@ def reconstruct_philips_subject(
     subspec_align: bool = True,
     water_removal: bool = True,
     reference_off: bool = True,
+    condition: str = "68",
 ) -> BigGabaReconstruction:
-    """Full Philips reconstruction (SDAT/SPAR, TE68 GABA+) via the shared MEGA tail."""
+    """Full Philips reconstruction (SDAT/SPAR) via the shared MEGA tail.
+
+    ``condition`` selects the acquisition, as for :func:`reconstruct_siemens_subject`:
+    ``"68"`` (TE 68 ms GABA+, default) or ``"80"`` (TE 80 ms MM-suppressed).
+    """
+    condition = _check_condition(condition)
     files = subject.files
-    required = ("68_act_sdat", "68_act_spar", "68_ref_sdat", "68_ref_spar")
-    for key in required:
+    keys = [f"{condition}_{part}" for part in ("act_sdat", "act_spar", "ref_sdat", "ref_spar")]
+    for key in keys:
         if key not in files:
             raise RuntimeError(f"{subject.label}: missing Philips file for '{key}'")
 
-    fid_a, fid_b, water, meta = _reconstruct_philips_pair(
-        files["68_act_sdat"], files["68_act_spar"], files["68_ref_sdat"], files["68_ref_spar"])
+    fid_a, fid_b, water, meta = _reconstruct_philips_pair(*(files[key] for key in keys))
     return _finish_reconstruction(
         subject,
-        fid_a=fid_a, water_a=water, meta_a=meta, path_a=files["68_act_sdat"],
-        fid_b=fid_b, water_b=water, path_b=files["68_act_sdat"],
+        fid_a=fid_a, water_a=water, meta_a=meta, path_a=files[keys[0]],
+        fid_b=fid_b, water_b=water, path_b=files[keys[0]],
         raw_transform=raw_transform, raw_scale=raw_scale,
         ecc=ecc, subspec_align=subspec_align,
         water_removal=water_removal, reference_off=reference_off,
+        extra_meta={"condition": condition},
         label_a="row_even", label_b="row_odd",
     )
 
@@ -721,7 +761,7 @@ def reconstruct_philips_subject(
 
 
 def _reconstruct_ge_pair(pfile: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict]:
-    """Split one GE TE68 P-file into its two edit sub-spectra.
+    """Split one GE MEGA P-file (TE 68 or 80 ms) into its two edit sub-spectra.
 
     GE P-files carry raw multi-coil data plus internal water-reference frames (so,
     like Siemens, coil weights are Roemer weights from the water reference - but the
@@ -765,25 +805,32 @@ def reconstruct_ge_subject(
     subspec_align: bool = True,
     water_removal: bool = True,
     reference_off: bool = True,
+    condition: str = "68",
 ) -> BigGabaReconstruction:
     """Full GE reconstruction (P-file) via the shared MEGA tail.
+
+    ``condition`` selects the acquisition, as for :func:`reconstruct_siemens_subject`:
+    ``"68"`` (TE 68 ms GABA+, default) or ``"80"`` (TE 80 ms MM-suppressed).
 
     Unlike the Siemens Twix path, GE P-file data already follows LCModel's
     spectral convention, so ``raw_transform`` defaults to ``"none"`` (conjugating
     would mirror the metabolites about the 4.7 ppm carrier, e.g. NAA 2.0 -> 7.4).
     """
+    condition = _check_condition(condition)
     files = subject.files
-    if "68_7" not in files:
-        raise RuntimeError(f"{subject.label}: missing GE P-file for '68_7'")
+    key = f"{condition}_7"
+    if key not in files:
+        raise RuntimeError(f"{subject.label}: missing GE P-file for '{key}'")
 
-    fid_a, fid_b, water, meta = _reconstruct_ge_pair(files["68_7"])
+    fid_a, fid_b, water, meta = _reconstruct_ge_pair(files[key])
     return _finish_reconstruction(
         subject,
-        fid_a=fid_a, water_a=water, meta_a=meta, path_a=files["68_7"],
-        fid_b=fid_b, water_b=water, path_b=files["68_7"],
+        fid_a=fid_a, water_a=water, meta_a=meta, path_a=files[key],
+        fid_b=fid_b, water_b=water, path_b=files[key],
         raw_transform=raw_transform, raw_scale=raw_scale,
         ecc=ecc, subspec_align=subspec_align,
         water_removal=water_removal, reference_off=reference_off,
+        extra_meta={"condition": condition},
         label_a="frame_even", label_b="frame_odd",
     )
 

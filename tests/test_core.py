@@ -1856,6 +1856,32 @@ class BigGabaTests(unittest.TestCase):
             self.assertIn("68_ref_spar", files)
             self.assertNotIn("unrelated", files)
 
+    def test_mega_condition_selects_the_acquisition(self):
+        from mrs_megapress_lcmodel.biggaba import (
+            BigGabaSubject, reconstruct_ge_subject, reconstruct_philips_subject,
+            reconstruct_siemens_subject,
+        )
+
+        for vendor, reconstruct, missing in (
+            ("Siemens", reconstruct_siemens_subject, "'80'"),
+            ("Philips", reconstruct_philips_subject, "'80_act_sdat'"),
+            ("GE", reconstruct_ge_subject, "'80_7'"),
+        ):
+            subject = BigGabaSubject(vendor=vendor, site="X1_MP", subject="S01", directory=Path("."))
+            with self.assertRaisesRegex(RuntimeError, missing):
+                reconstruct(subject, condition="80")
+            with self.assertRaises(ValueError):
+                reconstruct(subject, condition="70")
+
+    def test_twix_edit_counter(self):
+        from mrs_megapress_lcmodel.biggaba import _twix_edit_counter
+
+        alternating = np.tile([0, 1], 4)
+        self.assertEqual(_twix_edit_counter({"Eco": alternating, "Set": np.arange(8)}, 8), "Eco")
+        self.assertEqual(_twix_edit_counter({"Eco": np.zeros(8), "Ide": alternating}, 8), "Ide")
+        with self.assertRaises(RuntimeError):
+            _twix_edit_counter({"Eco": np.zeros(8), "Ave": alternating}, 8)
+
     def test_philips_vax_float_roundtrip(self):
         from mrs_megapress_lcmodel.philips_sdat import vax_f_to_ieee
 

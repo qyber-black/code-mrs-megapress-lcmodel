@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Big GABA MEGA-PRESS reconstruction takes a `condition` argument, `"68"` (TE 68 ms
+  GABA+, default) or `"80"` (TE 80 ms MM-suppressed), for all three vendors; the
+  reconstruction metadata records it. The LCModel jobs still use TE 68 ms only.
+- Siemens Big GABA reconstruction reads the edit state from the Twix `Ide` counter when
+  `Eco` does not carry it (Minnesota `svs_edit_859*` sequences, sites S3 and S8), so
+  those 24 subjects are no longer skipped. The committed Big GABA results predate this
+  and exclude them.
+
 ## 1.0.0
 
 - First stable release of the LCModel MEGA-PRESS/PRESS quantification baseline.
