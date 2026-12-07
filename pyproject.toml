@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mrs_megapress_lcmodel"
-version = "1.0.0"
+version = "1.0.1"
 description = "Reproducible LCModel workflows for MRS MEGAPRESS quantification."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -24,8 +24,8 @@ classifiers = [
 
 [project.urls]
 Repository = "https://qyber.black/mrs/code-mrs-megapress-lcmodel"
-Inputs = "https://qyber.black/mrs/code-mrs-megapress-lcmodel/-/blob/v1/docs/inputs.md"
-Results = "https://qyber.black/mrs/code-mrs-megapress-lcmodel/-/blob/v1/docs/quantification-results.md"
+Inputs = "https://qyber.black/mrs/code-mrs-megapress-lcmodel/-/blob/v1.0.1/docs/inputs.md"
+Results = "https://qyber.black/mrs/code-mrs-megapress-lcmodel/-/blob/v1.0.1/docs/quantification-results.md"
 
 [project.scripts]
 mrs-megapress-lcmodel = "mrs_megapress_lcmodel.__main__:main"

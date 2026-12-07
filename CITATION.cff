@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 title: "MRS MEGAPRESS/PRESS LCModel quantification baseline"
-version: "1.0.0"
+version: "1.0.1"
 message: "If you use this software baseline, please cite the associated paper or repository release."
 abstract: "Reproducible Python workflows for building and evaluating an LCModel quantification baseline across MEGA-PRESS and PRESS magnetic resonance spectroscopy datasets."
 keywords:

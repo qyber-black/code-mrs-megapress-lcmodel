@@ -48,7 +48,7 @@ If you use this baseline, please cite:
 
 ```text
 Langbein FC, Shermer S. MRS MEGAPRESS/PRESS LCModel quantification baseline
-(version 1.0.0). https://qyber.black/mrs/code-mrs-megapress-lcmodel
+(version 1.0.1). https://qyber.black/mrs/code-mrs-megapress-lcmodel
 ```
 
 Machine-readable metadata is in [`CITATION.cff`](CITATION.cff). See also

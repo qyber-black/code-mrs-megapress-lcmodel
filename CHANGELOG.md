@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.1
 
 - Big GABA MEGA-PRESS reconstruction takes a `condition` argument, `"68"` (TE 68 ms
   GABA+, default) or `"80"` (TE 80 ms MM-suppressed), for all three vendors; the
