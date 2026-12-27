@@ -16,7 +16,7 @@ scale (Big GABA, WAND, fitting challenge). Lower is better.
 | --- | --- | --- |
 | Phantom benchmark | in-vitro, ground truth | reproducible DICOM/`.dat`: GABA nMAE 0.18/0.20, Glu 0.38/0.40, NAA 0.02; singlets tighter on (non-reproducible) archived-raw |
 | Big GABA MEGA-PRESS | in-vivo, 3 vendors | GABA+/Cr vs published: **MAE 0.124, 3/3 vendors PASS** |
-| Big GABA PRESS | in-vivo, short-TE | 208/219 QC; NAA/tCr 1.37-1.46, Glu 1.28-1.55 (physiological) |
+| Big GABA PRESS | in-vivo, short-TE | 208/219 QC; NAA/tCr 1.37-1.45, Glu 1.28-1.41 (physiological) |
 | Fitting challenge | synthetic, ground truth | core-metabolite mean nMAE **0.184** (NAA 4 %, Glu 11 % rel-err) |
 | WAND | in-vivo, single-site | GABA+/Cr **CV 6-7 %** across four voxels, 611 subject-voxels |
 
@@ -88,8 +88,8 @@ All share the reconstruction + edit-off fit; only the difference fit changes
 | --- | --- | --- | --- |
 | **stiff-baseline, kasier (adopted)** | **0.124** | 45 / 101 / 53 | robust QC on all datasets |
 | stiff-baseline, govindaraju | 0.047 | **12** / 92 / 49 | closest per vendor, but low GE yield |
-| mm3co-fixedGauss, kasier | 0.059 | 58 / 93 / 58 | GABA-only collapses (collinear) |
-| mm3co-gsoft, kasier | 0.068 | 58 / 97 / 58 | recovers GABA-only + Philips yield |
+| mm3co-fixedGauss, kasier | 0.060 | 59 / 93 / 58 | GABA-only collapses (collinear) |
+| mm3co-gsoft, kasier | 0.069 | 59 / 97 / 58 | recovers GABA-only + Philips yield |
 
 The govindaraju basis reproduces the published pattern most closely (MAE 0.047) but rejects most GE
 subjects (45->12); MM3co-gsoft lowers the MAE and lifts yield but reports GABA+ on the higher whole-peak
@@ -103,10 +103,10 @@ Siemens 43/48). Per-vendor metab/tCr medians (+/- CV) are physiological and repr
 
 | Metabolite | GE | Philips | Siemens |
 | --- | --- | --- | --- |
-| NAA/tCr | 1.46 (7 %) | 1.37 (7 %) | 1.45 (10 %) |
-| Glu/tCr | 1.55 (11 %) | 1.35 (10 %) | 1.28 (10 %) |
-| Gln/tCr | 0.58 (31 %) | 0.42 (19 %) | 0.57 (25 %) |
-| GABA/tCr | 0.27 (12 %, n 9) | 0.18 (11 %, n 27) | 0.20 (11 %, n 11) |
+| NAA/tCr | 1.42 (6 %) | 1.37 (7 %) | 1.45 (10 %) |
+| Glu/tCr | 1.41 (12 %) | 1.35 (10 %) | 1.28 (10 %) |
+| Gln/tCr | 0.43 (22 %) | 0.42 (19 %) | 0.57 (25 %) |
+| GABA/tCr | 0.20 (15 %, n 16) | 0.18 (11 %, n 27) | 0.20 (11 %, n 11) |
 
 GABA is low-n / unreliable unedited - the reason MEGA-PRESS editing exists.
 

@@ -46,6 +46,7 @@ Edit conditions are in separate files (``_68`` TE68 GABA+, ``_80`` TE80).
 
 from __future__ import annotations
 
+from fractions import Fraction
 from pathlib import Path
 
 import numpy as np
@@ -197,21 +198,32 @@ def read_ge_pfile(path: Path) -> tuple[np.ndarray, np.ndarray, dict]:
 def resample_fid(fid: np.ndarray, dwell_in: float, dwell_out: float, npts_out: int) -> np.ndarray:
     """Resample an FID to a coarser spectral width by cropping its spectrum.
 
-    Big GABA GE acquires at 5000 Hz / 4096 pts, but the vendor LCModel basis is
-    at 2000 Hz (``BADELT`` 5e-4). We crop the central ``dwell_in/dwell_out``
-    fraction of the spectrum (keeping the full metabolite band, which is well
-    within +/-1000 Hz of the carrier), inverse-FFT to the coarser dwell, and
-    zero-pad/truncate to ``npts_out``. Metabolite and water FIDs are resampled
-    identically, so water-scaling ratios are preserved.
+    Big GABA GE sites G1, G4 (MEGA-PRESS and PRESS) and G5 (PRESS) acquire at 5000 Hz /
+    4096 pts, but the vendor LCModel basis is at 2000 Hz (``BADELT`` 5e-4). We crop the
+    central ``dwell_in/dwell_out`` fraction of the spectrum (keeping the full metabolite
+    band, which is well within +/-1000 Hz of the carrier) and inverse-FFT to the coarser
+    dwell. The FID is first zero-padded/truncated to the length that gives exactly
+    ``npts_out`` samples at ``dwell_out``.
+
+    A cropped spectrum has ringing before the start of its FID, which wraps round to the
+    end. The crop is therefore made at twice the length, and the second half, with the
+    ringing, is dropped; the first sample, which the ringing belongs to, is kept as it was.
+    Metabolite and water FIDs are resampled identically, so water-scaling ratios are preserved.
     """
-    n = len(fid)
-    keep = min(int(round(n * dwell_in / dwell_out)), n)
-    spec = np.fft.fftshift(np.fft.fft(fid))
-    lo = (n - keep) // 2
-    resampled = np.fft.ifft(np.fft.ifftshift(spec[lo:lo + keep])) * (keep / n)
-    out = np.zeros(npts_out, dtype=complex)
-    m = min(keep, npts_out)
-    out[:m] = resampled[:m]
+    ratio = Fraction(dwell_in / dwell_out).limit_denominator(1000)
+    if ratio > 1 or abs(float(ratio) * dwell_out / dwell_in - 1) > 1e-6:
+        raise ValueError(f"cannot resample from {dwell_in:g} s to {dwell_out:g} s per point")
+    if npts_out * ratio.denominator % ratio.numerator:
+        raise ValueError(f"{npts_out} points are not a whole number of points at {dwell_in:g} s")
+    length = npts_out * ratio.denominator // ratio.numerator
+    padded = np.zeros(2 * length, dtype=complex)
+    n = min(len(fid), length)
+    padded[:n] = fid[:n]
+    spec = np.fft.fftshift(np.fft.fft(padded))
+    lo = length - npts_out
+    resampled = np.fft.ifft(np.fft.ifftshift(spec[lo:lo + 2 * npts_out])) * float(ratio)
+    out = resampled[:npts_out].copy()
+    out[0] = padded[0]
     return out
 
 

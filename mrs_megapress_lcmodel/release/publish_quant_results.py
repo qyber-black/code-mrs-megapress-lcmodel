@@ -50,7 +50,7 @@ def _scrub_published_text(text: str) -> str:
     """Rewrite absolute machine paths in published summary text to portable forms."""
     root_pref = str(repo_root().resolve()) + "/"
     out = text.replace(root_pref, "")
-    out = re.sub(r"(?:/[^\s,\"']+)?/basis-dist/", "external/basis-dist/", out)
+    out = re.sub(r"(?:/[^\s,\"']+|\bexternal)?/basis-dist/", "external/basis-dist/", out)
 
     def repl(match: re.Match[str]) -> str:
         return path_for_publish(match.group(0))
@@ -120,7 +120,7 @@ def _mega_comparison(compare: list[tuple[str, Path]], results: Path) -> None:
         "",
         "**Adopted: stiff-baseline** - the reliable default across *all* MEGA-PRESS datasets. The MM3co "
         "variants (explicit co-edited MM via `CHSIMU`/`CHCOMB`) lower the cross-vendor published-agreement "
-        "MAE here (0.099 -> 0.062-0.065) and recover GABA-only + QC yield, **but** they report GABA+ on the "
+        "MAE here (see the table) and recover GABA-only + QC yield, **but** they report GABA+ on the "
         "combined `GABA+MM30` (whole-peak) scale, which on WAND overshoots the GABA+/Cr QC ceiling and "
         "collapses QC yield (see `results/quant_wand_megapress/approach_comparison.md`). So MM3co-gsoft is "
         "a promising per-dataset refinement (needs QC re-tuning for its scale), not the reliable blanket "

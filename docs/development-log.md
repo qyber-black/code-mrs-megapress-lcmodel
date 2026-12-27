@@ -93,6 +93,10 @@ Scope/processing detail in `docs/biggaba-scope.md`; results in `docs/discussion-
   (NAA/tCr 1.37-1.46, Glu 1.28-1.55, mI 0.77-0.80, GSH 0.20-0.25). GABA is legitimately unquantifiable
   unedited (the raison d'etre of MEGA editing). LCModel gives S/N 23-47 (a raw peak-SNR diagnostic
   read ~1 - a phase red herring; trust LCModel, not peak diagnostics).
+- **GE data of 5000 Hz** (G1, G4; PRESS also G5): cutting the spectrum to 2000 Hz left ringing before
+  the signal start, which wraps round to its end and is noise once LCModel zero-fills. `resample_fid`
+  now cuts at twice the length, drops the second half and gives 0.5 ms. GE figures above are from before
+  this.
 
 ## Absolute quantification
 

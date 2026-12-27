@@ -43,10 +43,10 @@ Medians are tissue-molar (NAA/Cr ~1.3). **in range** = median within a physiolog
 
 | Vendor | Metabolite | n | metab/Cr median (CV%) | metab/NAA median (CV%) | in range | consistent |
 | --- | --- | --- | --- | --- | --- | --- |
-| GE | NAA | 65 | 1.35 (6%) | 1 (0%) | [ok] | [ok] |
-| GE | Glu | 67 | 0.773 (10%) | 0.573 (9%) | [ok] | [ok] |
-| GE | Gln | 43 | 0.19 (15%) | 0.143 (14%) | [ok] | [ok] |
-| GE | mI | 67 | 0.645 (16%) | 0.479 (17%) | [ok] | [ok] |
+| GE | NAA | 66 | 1.33 (5%) | 1 (0%) | [ok] | [ok] |
+| GE | Glu | 67 | 0.766 (10%) | 0.567 (8%) | [ok] | [ok] |
+| GE | Gln | 56 | 0.19 (14%) | 0.145 (15%) | [ok] | [ok] |
+| GE | mI | 67 | 0.64 (16%) | 0.48 (17%) | [ok] | [ok] |
 | GE | GSH | 0 | - | - | - | - |
 | GE | GABA | 67 | 0.379 (16%) | 0.28 (17%) | - | [ok] |
 | Philips | NAA | 97 | 1.3 (8%) | 1 (0%) | [ok] | [ok] |
@@ -68,13 +68,13 @@ Source: `results/quant_biggaba_press/biggaba_press_metabolite_relative.csv`. Une
 
 | Vendor | Metabolite | n | metab/Cr median (CV%) | metab/NAA median (CV%) | in range | consistent |
 | --- | --- | --- | --- | --- | --- | --- |
-| GE | NAA | 57 | 1.46 (7%) | 1 (0%) | [ok] | [ok] |
-| GE | Glu | 54 | 1.55 (11%) | 1.05 (11%) | [ok] | [ok] |
-| GE | Gln | 44 | 0.579 (31%) | 0.386 (33%) | [x] | [x] |
-| GE | mI | 55 | 0.801 (10%) | 0.541 (9%) | [ok] | [ok] |
-| GE | GSH | 45 | 0.249 (30%) | 0.169 (32%) | [ok] | [x] |
-| GE | Tau | 21 | 0.32 (28%) | 0.21 (33%) | [ok] | [x] |
-| GE | GABA | 9 | 0.266 (12%) | 0.176 (8%) | [ok] | [ok] |
+| GE | NAA | 57 | 1.42 (6%) | 1 (0%) | [ok] | [ok] |
+| GE | Glu | 56 | 1.41 (12%) | 1.01 (10%) | [ok] | [ok] |
+| GE | Gln | 45 | 0.426 (22%) | 0.297 (22%) | [ok] | [ok] |
+| GE | mI | 56 | 0.791 (12%) | 0.549 (9%) | [ok] | [ok] |
+| GE | GSH | 45 | 0.196 (40%) | 0.136 (40%) | [ok] | [x] |
+| GE | Tau | 35 | 0.269 (18%) | 0.189 (22%) | [ok] | [ok] |
+| GE | GABA | 16 | 0.199 (15%) | 0.145 (15%) | [ok] | [ok] |
 | Philips | NAA | 104 | 1.37 (7%) | 1 (0%) | [ok] | [ok] |
 | Philips | Glu | 104 | 1.35 (10%) | 0.977 (8%) | [ok] | [ok] |
 | Philips | Gln | 101 | 0.416 (19%) | 0.307 (19%) | [ok] | [ok] |

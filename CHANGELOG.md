@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.2
+
+- GE data of 5000 Hz (sites G1, G4 and, for PRESS, G5) are resampled to a dwell time of
+  0.5 ms, and the ringing that cutting the spectrum put at the end of the signal is left out.
+  LCModel fills the signal with zeros, so that ringing had raised the spectrum noise.
+- Published manifests have the path of a basis given relative to the repository as it is.
+
 ## 1.0.1
 
 - Big GABA MEGA-PRESS reconstruction takes a `condition` argument, `"68"` (TE 68 ms

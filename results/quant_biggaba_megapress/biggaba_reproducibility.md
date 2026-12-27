@@ -8,8 +8,8 @@ Subjects: 228, QC-pass 198/228. Exclusions - cr_off_implausible: 1, crlb>20: 6, 
 
 | Grouping | Group | Vendor | n | QC-pass | GABA+/water mean+/-std (CV%) | GABA+/Cr mean+/-std (CV%) |
 | --- | --- | --- | --- | --- | --- | --- |
-| site | G1_MP | GE | 7 | 3/7 | 8.76 +/- 0.05 (1%) | 0.381 +/- 0.0077 (2%) |
-| site | G4_MP | GE | 12 | 6/12 | 7.19 +/- 0.3 (4%) | 0.367 +/- 0.01 (3%) |
+| site | G1_MP | GE | 7 | 3/7 | 8.84 +/- 0.2 (2%) | 0.385 +/- 0.013 (3%) |
+| site | G4_MP | GE | 12 | 6/12 | 7.12 +/- 0.32 (5%) | 0.365 +/- 0.015 (4%) |
 | site | G5_MP | GE | 12 | 8/12 | 6.97 +/- 0.48 (7%) | 0.363 +/- 0.034 (9%) |
 | site | G6_MP | GE | 12 | 12/12 | 5.26 +/- 1.1 (20%) | 0.292 +/- 0.044 (15%) |
 | site | G7_MP | GE | 12 | 8/12 | 7.56 +/- 0.69 (9%) | 0.361 +/- 0.027 (8%) |
@@ -38,10 +38,10 @@ Robust **median +/- CV%** of each metabolite relative to total creatine and to N
 
 | Vendor | Metabolite | n | metab/Cr median (CV%) | metab/NAA median (CV%) | in range | consistent |
 | --- | --- | --- | --- | --- | --- | --- |
-| GE | NAA | 65 | 1.35 (6%) | 1 (0%) | [ok] | [ok] |
-| GE | Glu | 67 | 0.773 (10%) | 0.573 (9%) | [ok] | [ok] |
-| GE | Gln | 43 | 0.19 (15%) | 0.143 (14%) | [ok] | [ok] |
-| GE | mI | 67 | 0.645 (16%) | 0.479 (17%) | [ok] | [ok] |
+| GE | NAA | 66 | 1.33 (5%) | 1 (0%) | [ok] | [ok] |
+| GE | Glu | 67 | 0.766 (10%) | 0.567 (8%) | [ok] | [ok] |
+| GE | Gln | 56 | 0.19 (14%) | 0.145 (15%) | [ok] | [ok] |
+| GE | mI | 67 | 0.64 (16%) | 0.48 (17%) | [ok] | [ok] |
 | GE | GSH | 0 | - | - | - | - |
 | GE | GABA | 67 | 0.379 (16%) | 0.28 (17%) | - | [ok] |
 | Philips | NAA | 97 | 1.3 (8%) | 1 (0%) | [ok] | [ok] |
@@ -63,6 +63,6 @@ The raw water-scaled edit-off Cr carries a per-vendor amplitude offset from the 
 
 | Vendor | n | median cr_off | factor | calibrated GABA+/water (median, mM) |
 | --- | --- | --- | --- | --- |
-| GE | 45 | 19.80 | 0.404 | 2.84 |
+| GE | 45 | 19.76 | 0.4048 | 2.83 |
 | Philips | 101 | 15.07 | 0.5307 | 1.99 |
 | Siemens | 53 | 14.61 | 0.5476 | 1.74 |

@@ -2080,6 +2080,30 @@ class BigGabaTests(unittest.TestCase):
         peak_freq = freq[np.argmax(np.abs(np.fft.fftshift(np.fft.fft(rs))))]
         self.assertLess(abs(peak_freq - f0), 2.0)  # within one bin
 
+    def test_published_basis_paths_are_portable(self):
+        from mrs_megapress_lcmodel.release.publish_quant_results import _scrub_published_text
+
+        for path in ("external/basis-dist/a.basis", "/srv/x/basis-dist/a.basis"):
+            self.assertEqual(_scrub_published_text(f'"{path}"'), '"external/basis-dist/a.basis"')
+
+    def test_ge_resample_exact_dwell_without_ringing(self):
+        from mrs_megapress_lcmodel import ge_pfile
+
+        def line(n, dwell):
+            t = np.arange(n) * dwell
+            return 50 * np.exp(-25 * t) + np.exp((2j * np.pi * 337.0 - 12) * t)
+
+        out = ge_pfile.resample_fid(line(4096, 2e-4), 2e-4, 5e-4, 2048)
+        true = line(2048, 5e-4)
+        self.assertEqual(len(out), 2048)
+        self.assertEqual(out[0], true[0])
+        # The ringing after the strong start fades as 1/n.
+        self.assertLess(np.abs(out - true)[100:].max(), 5e-3 * abs(true[0]))
+        # Nothing of it wraps round to the end, where the acquisition or the padding ends.
+        self.assertLess(np.abs(out[1600:]).max(), 1e-4 * abs(true[0]))
+        with self.assertRaises(ValueError):
+            ge_pfile.resample_fid(out, 5e-4, 2e-4, 2048)
+
     def test_ge_dual_echo_gather(self):
         # Faithful GELoad gather for dual-echo GE: storage is (coil, frame, point)
         # with echoes echo-major in the frame axis (echo0's nrows frames, then echo1's).
