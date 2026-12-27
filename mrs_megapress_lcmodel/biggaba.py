@@ -750,7 +750,8 @@ def _reconstruct_philips_pair(
 
     transients, meta = load_philips_condition(act_sdat, act_spar)  # (samples, rows)
     ref = read_sdat(ref_sdat, read_spar(ref_spar)).T
-    water_fid = _philips_water_average(ref)
+    # Its constant phase is no eddy current, and is unrelated to that of the metabolites.
+    water_fid = _normalise_global_phase(_philips_water_average(ref))
 
     n_rows = transients.shape[1]
     if n_rows < 2 or n_rows % 2:

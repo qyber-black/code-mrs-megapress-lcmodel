@@ -31,7 +31,8 @@ nrows * nechoes`` with the echoes echo-major in the frame axis). For **dual-echo
 sites the two echoes are the two edit conditions, gathered echo-interleaved so
 ``0::2``/``1::2`` split ON/OFF (per Osprey ``io_loadspec_GE.m``). When
 ``dataframes + refframes != nframes`` a ``noadd`` phase-cycle sign flip
-``(-1)^(x1-1)`` is applied across gathered frames before averaging. The internal
+``(-1)^(x1-1)`` is applied across gathered frames before averaging, for one echo (the
+PRESS files of G7 and G8) as for two. The internal
 water-reference frames give the coil weights and water-scaling reference (no
 separate water file for GE). Unlike Gannet we do **not** conjugate the final FID:
 our LCModel vendor bases use the non-conjugated convention (``raw_transform=
@@ -152,11 +153,16 @@ def read_ge_pfile(path: Path) -> tuple[np.ndarray, np.ndarray, dict]:
     cplx = shape[..., 0] + 1j * shape[..., 1]        # (nrec, totalframes, npoints)
 
     if nechoes == 1:
+        noadd = 0
         if (dataframes + refframes) != nframes:
+            noadd = 1
             dataframes = dataframes * nex
             refframes = nframes - dataframes
         water = cplx[:, 1:refframes + 1, :]
         metab = cplx[:, refframes + 1:totalframes, :]
+        # The sign alternates here too; an average without the flip is close to zero.
+        water = water * ((-1.0) ** (noadd * np.arange(water.shape[1])))[None, :, None]
+        metab = metab * ((-1.0) ** (noadd * np.arange(metab.shape[1])))[None, :, None]
     else:
         if (dataframes + refframes) != nframes:
             noadd = 1

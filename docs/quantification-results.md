@@ -15,8 +15,8 @@ scale (Big GABA, WAND, fitting challenge). Lower is better.
 | Dataset | Kind | Key result |
 | --- | --- | --- |
 | Phantom benchmark | in-vitro, ground truth | reproducible DICOM/`.dat`: GABA nMAE 0.18/0.20, Glu 0.38/0.40, NAA 0.02; singlets tighter on (non-reproducible) archived-raw |
-| Big GABA MEGA-PRESS | in-vivo, 3 vendors | GABA+/Cr vs published: **MAE 0.124, 3/3 vendors PASS** |
-| Big GABA PRESS | in-vivo, short-TE | 208/219 QC; NAA/tCr 1.37-1.45, Glu 1.28-1.41 (physiological) |
+| Big GABA MEGA-PRESS | in-vivo, 3 vendors | GABA+/Cr vs published: **MAE 0.125, 3/3 vendors PASS** |
+| Big GABA PRESS | in-vivo, short-TE | 214/219 QC; NAA/tCr 1.37-1.45, Glu 1.28-1.41 (physiological) |
 | Fitting challenge | synthetic, ground truth | core-metabolite mean nMAE **0.184** (NAA 4 %, Glu 11 % rel-err) |
 | WAND | in-vivo, single-site | GABA+/Cr **CV 6-7 %** across four voxels, 611 subject-voxels |
 
@@ -66,13 +66,13 @@ better on exactly the metabolite that matters. Pearson r stays high across sourc
 
 ## Big GABA - MEGA-PRESS GABA+ (in-vivo, cross-vendor)
 
-Default `megapress-biggaba` (stiff baseline / kasier basis). One global calibration factor (x0.437)
+Default `megapress-biggaba` (stiff baseline / kasier basis). One global calibration factor (x0.434)
 removed, then the per-vendor pattern and CV tested against the published Big GABA consensus (Mikkelsen
-2017 / 2019). **Max-normalised MAE 0.124, all three vendors scored and match -> PASS.**
+2017 / 2019). **Max-normalised MAE 0.125, all three vendors scored and match -> PASS.**
 
 | Vendor | n (QC) | calibrated GABA+/Cr | published | CV (ours / pub) |
 | --- | --- | --- | --- | --- |
-| GE | 45 | 0.150 | 0.123 | 13 % / 11.5 % |
+| GE | 45 | 0.149 | 0.123 | 13 % / 11.5 % |
 | Philips | 101 | 0.113 | 0.111 | 17 % / 11.6 % |
 | Siemens | 53 | 0.098 | 0.116 | 23 % / 10.7 % |
 
@@ -86,27 +86,27 @@ All share the reconstruction + edit-off fit; only the difference fit changes
 
 | Approach | MAE | QC-scored n (GE/Phil/Sie) | note |
 | --- | --- | --- | --- |
-| **stiff-baseline, kasier (adopted)** | **0.124** | 45 / 101 / 53 | robust QC on all datasets |
-| stiff-baseline, govindaraju | 0.047 | **12** / 92 / 49 | closest per vendor, but low GE yield |
-| mm3co-fixedGauss, kasier | 0.060 | 59 / 93 / 58 | GABA-only collapses (collinear) |
-| mm3co-gsoft, kasier | 0.069 | 59 / 97 / 58 | recovers GABA-only + Philips yield |
+| **stiff-baseline, kasier (adopted)** | **0.125** | 45 / 101 / 53 | robust QC on all datasets |
+| stiff-baseline, govindaraju | 0.048 | **12** / 91 / 49 | closest per vendor, but low GE yield |
+| mm3co-fixedGauss, kasier | 0.058 | 59 / 94 / 58 | GABA-only collapses (collinear) |
+| mm3co-gsoft, kasier | 0.066 | 59 / 97 / 58 | recovers GABA-only + Philips yield |
 
-The govindaraju basis reproduces the published pattern most closely (MAE 0.047) but rejects most GE
+The govindaraju basis reproduces the published pattern most closely (MAE 0.048) but rejects most GE
 subjects (45->12); MM3co-gsoft lowers the MAE and lifts yield but reports GABA+ on the higher whole-peak
 scale (breaks WAND QC). Stiff/kasier is the reliable default; the others are documented alternatives
 with those tradeoffs. The per-spectrum `predicted_concentrations.csv` holds every variant's prediction.
 
 ## Big GABA - short-TE PRESS (in-vivo, unedited)
 
-Official LCModel 3T PRESS basis; 219 subjects, **208/219 NAA-QC pass** (GE 61/67, Philips 104/104,
+Official LCModel 3T PRESS basis; 219 subjects, **214/219 NAA-QC pass** (GE 67/67, Philips 104/104,
 Siemens 43/48). Per-vendor metab/tCr medians (+/- CV) are physiological and reproducible:
 
 | Metabolite | GE | Philips | Siemens |
 | --- | --- | --- | --- |
 | NAA/tCr | 1.42 (6 %) | 1.37 (7 %) | 1.45 (10 %) |
-| Glu/tCr | 1.41 (12 %) | 1.35 (10 %) | 1.28 (10 %) |
-| Gln/tCr | 0.43 (22 %) | 0.42 (19 %) | 0.57 (25 %) |
-| GABA/tCr | 0.20 (15 %, n 16) | 0.18 (11 %, n 27) | 0.20 (11 %, n 11) |
+| Glu/tCr | 1.41 (9 %) | 1.35 (10 %) | 1.28 (10 %) |
+| Gln/tCr | 0.44 (20 %) | 0.42 (19 %) | 0.57 (25 %) |
+| GABA/tCr | 0.21 (16 %, n 24) | 0.18 (11 %, n 27) | 0.20 (11 %, n 11) |
 
 GABA is low-n / unreliable unedited - the reason MEGA-PRESS editing exists.
 
@@ -147,7 +147,7 @@ difficulty, not the pipeline).
 Two ground-truth datasets (phantom in-vitro, fitting challenge synthetic) fix relative-concentration
 **accuracy**: the well-determined metabolites quantify to a few percent, GABA/Glu are the hard cases.
 The in-vivo datasets show the same pipeline **generalises**: Big GABA matches the published multi-vendor
-GABA+/Cr consensus (MAE 0.124, 3/3 PASS) and WAND reproduces GABA+/Cr at 6-7 % CV single-site. The
+GABA+/Cr consensus (MAE 0.125, 3/3 PASS) and WAND reproduces GABA+/Cr at 6-7 % CV single-site. The
 consistent story across in-vitro, synthetic, and in-vivo - with the approach tradeoffs made explicit -
 is what makes this a reliable, publishable LCModel baseline.
 

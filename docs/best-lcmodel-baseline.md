@@ -15,7 +15,7 @@ committed summaries + the approach comparisons.
 | Dataset | Sequence | Best (reliable) option | Key metric | Headline result |
 | --- | --- | --- | --- | --- |
 | Phantom benchmark | MEGA-PRESS | per-metabolite best source (`quant_config`) | max-norm MAE vs known | reproducible DICOM/`.dat`: GABA 0.18/0.20, Glu 0.38/0.40; archived-raw tighter on singlets (not bit-reproducible) |
-| Big GABA | MEGA-PRESS | **`megapress-biggaba`** (stiff baseline) | max-norm MAE vs published GABA+/Cr | **0.124**, 3/3 vendors match |
+| Big GABA | MEGA-PRESS | **`megapress-biggaba`** (stiff baseline) | max-norm MAE vs published GABA+/Cr | **0.125**, 3/3 vendors match |
 | Big GABA | short-TE PRESS | `press-biggaba` | metab/tCr median +/- CV | NAA/tCr 1.37-1.45, Glu 1.28-1.41 |
 | Fitting challenge | PRESS (synthetic) | `fitchallenge-press` | max-norm MAE on metab/tCr | core **0.184** (NAA 4% rel-err) |
 | WAND | MEGA-PRESS | **`megapress-biggaba`** (stiff baseline) | GABA+/Cr CV (single-site) | **CV 6-7%** / region |
@@ -50,21 +50,21 @@ fixedGauss vs `-gsoft` = fixedGauss + soft `GABA/MM30` prior).
 
 | Approach | published-agreement MAE | QC-scored n (GE/Phil/Sie) | note |
 | --- | --- | --- | --- |
-| **stiff-baseline, kasier (adopted)** | **0.124** | 45 / 101 / 53 | robust QC, works on all datasets |
-| stiff-baseline, **govindaraju** | **0.047** | **12** / 92 / 49 | closest per vendor, but low GE yield |
-| mm3co-fixedGauss, kasier | 0.060 | 59 / 93 / 58 | GABA-only collapses (collinear) |
-| mm3co-gsoft, kasier | 0.069 | 59 / 97 / 58 | recovers GABA-only + Philips yield |
+| **stiff-baseline, kasier (adopted)** | **0.125** | 45 / 101 / 53 | robust QC, works on all datasets |
+| stiff-baseline, **govindaraju** | **0.048** | **12** / 91 / 49 | closest per vendor, but low GE yield |
+| mm3co-fixedGauss, kasier | 0.058 | 59 / 94 / 58 | GABA-only collapses (collinear) |
+| mm3co-gsoft, kasier | 0.066 | 59 / 97 / 58 | recovers GABA-only + Philips yield |
 
 **Two levers, two tradeoffs - and why stiff/kasier is the reliable default:**
 - **Basis (kasier vs govindaraju):** the govindaraju difference basis reproduces the published
-  per-vendor pattern almost exactly (GE 0.127 vs pub 0.123, Philips 0.115 vs 0.111, Siemens 0.107 vs
-  0.116 -> MAE **0.047**) - but rejects most GE subjects (n 45->12), so it trades agreement for yield.
+  per-vendor pattern almost exactly (GE 0.127 vs pub 0.123, Philips 0.116 vs 0.111, Siemens 0.107 vs
+  0.116 -> MAE **0.048**) - but rejects most GE subjects (n 45->12), so it trades agreement for yield.
   On single-site WAND the two bases are *identical* (same CV and yield), so the tradeoff is a
   cross-vendor effect. **Decision: kasier stays the default, govindaraju is kept as the documented
   alternative** - the GE QC-yield drop (45->12) outweighs the agreement gain for a general-purpose
   baseline. The per-variant `predicted_concentrations.csv` + `approach_comparison.md` make the tradeoff
   explicit so it can be revisited per study.
-- **MM handling (gsoft):** genuinely lowers the cross-vendor MAE (0.124 -> 0.069) and lifts QC yield,
+- **MM handling (gsoft):** genuinely lowers the cross-vendor MAE (0.125 -> 0.066) and lifts QC yield,
   but reports GABA+ as the combined **`GABA+MM30`** (whole-peak) value on a higher scale that overshoots
   the fixed GABA+/Cr QC ceiling on WAND (QC collapse, ~3/611) - needs per-dataset QC re-tuning.
 
@@ -72,15 +72,15 @@ The stiff-baseline / kasier default is physiologically consistent and robustly Q
 MEGA-PRESS datasets; the other levers are documented refinements with the tradeoffs above.
 
 **Best concentration result (adopted stiff baseline) - calibrated GABA+/Cr vs published Big GABA**
-(x0.437 single global scale removed; CVs are the scale-free reproducibility):
+(x0.434 single global scale removed; CVs are the scale-free reproducibility):
 
 | Vendor | n | our GABA+/Cr (calibrated) | published | our CV / pub CV | match |
 | --- | --- | --- | --- | --- | --- |
-| GE | 45 | 0.150 | 0.123 | 13 % / 11.5 % | [ok] |
+| GE | 45 | 0.149 | 0.123 | 13 % / 11.5 % | [ok] |
 | Philips | 101 | 0.113 | 0.111 | 17 % / 11.6 % | [ok] |
 | Siemens | 53 | 0.098 | 0.116 | 23 % / 10.7 % | [ok] |
 
-(With the gsoft refinement, GE/Philips/Siemens yield rises to 59/97/58 and the MAE drops to 0.069 - the better
+(With the gsoft refinement, GE/Philips/Siemens yield rises to 59/97/58 and the MAE drops to 0.066 - the better
 *Big-GABA-only* result, at the cost of the WAND-QC caveat above.)
 
 ## Big GABA - short-TE PRESS (in-vivo, unedited)
@@ -91,9 +91,9 @@ flexible baseline). Metab/tCr medians (+/- CV), physiological and reproducible a
 | Metabolite | GE | Philips | Siemens |
 | --- | --- | --- | --- |
 | NAA/tCr | 1.42 (6%) | 1.37 (7%) | 1.45 (10%) |
-| Glu/tCr | 1.41 (12%) | 1.35 (10%) | 1.28 (10%) |
-| Gln/tCr | 0.43 (22%) | 0.42 (19%) | 0.57 (25%) |
-| Tau/tCr | 0.27 (18%) | 0.29 (17%) | 0.25 (22%) |
+| Glu/tCr | 1.41 (9%) | 1.35 (10%) | 1.28 (10%) |
+| Gln/tCr | 0.44 (20%) | 0.42 (19%) | 0.57 (25%) |
+| Tau/tCr | 0.27 (20%) | 0.29 (17%) | 0.25 (22%) |
 
 GABA is not reliably quantifiable unedited (n = 11-27). Only reasonable approach - the official basis;
 no profile A/B applies.
@@ -128,7 +128,7 @@ occipital carries the highest GABA; right-auditory is low-yield (acquisition dif
 
 - **Edited MEGA-PRESS GABA+ (Big GABA, WAND):** `megapress-biggaba` (stiff baseline) - robust QC and
   physiologically consistent across all datasets. `megapress-biggaba-mm3co-gsoft` is a documented
-  refinement that improves Big GABA's cross-vendor agreement (MAE 0.069) and GABA-only interpretability,
+  refinement that improves Big GABA's cross-vendor agreement (MAE 0.066) and GABA-only interpretability,
   but needs a per-dataset QC re-tuning for its whole-peak GABA+ scale before it can be a default.
 - **Short-TE PRESS (Big GABA):** `press-biggaba` with the official 3T PRESS basis.
 - **Synthetic PRESS (fitting challenge):** `fitchallenge-press` with the provided basis.

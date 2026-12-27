@@ -2,17 +2,17 @@
 
 Single-spectrum PRESS (TE=35 ms) quantified with the official LCModel provided 3T PRESS basis. No GABA+ difference (unedited); per-vendor **median +/- CV** of each metabolite relative to total creatine and to NAA, gated per metabolite (CRLB <= 20 %SD) with MAD outlier rejection. `in range` = median within a physiological 3T PRESS literature band; `consistent` = metab/Cr CV within the reproducibility ceiling. Short-TE resolves the coupled metabolites better than the TE68 edit-off (Glu/tCr runs higher). A subject passes QC when its NAA fit is confident (CRLB <= 20 %SD).
 
-Subjects: 219, NAA-QC pass 208/219. Per vendor: GE 61/67, Philips 104/104, Siemens 43/48.
+Subjects: 219, NAA-QC pass 214/219. Per vendor: GE 67/67, Philips 104/104, Siemens 43/48.
 
 | Vendor | Metabolite | n | metab/Cr median (CV%) | metab/NAA median (CV%) | in range | consistent |
 | --- | --- | --- | --- | --- | --- | --- |
-| GE | NAA | 57 | 1.42 (6%) | 1 (0%) | [ok] | [ok] |
-| GE | Glu | 56 | 1.41 (12%) | 1.01 (10%) | [ok] | [ok] |
-| GE | Gln | 45 | 0.426 (22%) | 0.297 (22%) | [ok] | [ok] |
-| GE | mI | 56 | 0.791 (12%) | 0.549 (9%) | [ok] | [ok] |
-| GE | GSH | 45 | 0.196 (40%) | 0.136 (40%) | [ok] | [x] |
-| GE | Tau | 35 | 0.269 (18%) | 0.189 (22%) | [ok] | [ok] |
-| GE | GABA | 16 | 0.199 (15%) | 0.145 (15%) | [ok] | [ok] |
+| GE | NAA | 66 | 1.42 (6%) | 1 (0%) | [ok] | [ok] |
+| GE | Glu | 66 | 1.41 (9%) | 1 (9%) | [ok] | [ok] |
+| GE | Gln | 63 | 0.439 (20%) | 0.306 (20%) | [ok] | [ok] |
+| GE | mI | 67 | 0.794 (9%) | 0.556 (10%) | [ok] | [ok] |
+| GE | GSH | 55 | 0.175 (36%) | 0.12 (32%) | [ok] | [x] |
+| GE | Tau | 51 | 0.269 (20%) | 0.19 (21%) | [ok] | [ok] |
+| GE | GABA | 24 | 0.207 (16%) | 0.15 (18%) | [ok] | [ok] |
 | Philips | NAA | 104 | 1.37 (7%) | 1 (0%) | [ok] | [ok] |
 | Philips | Glu | 104 | 1.35 (10%) | 0.977 (8%) | [ok] | [ok] |
 | Philips | Gln | 101 | 0.416 (19%) | 0.307 (19%) | [ok] | [ok] |

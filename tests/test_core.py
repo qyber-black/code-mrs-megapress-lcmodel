@@ -2193,6 +2193,41 @@ class BigGabaTests(unittest.TestCase):
         signs = list(np.sign(metab[0, 0, :].real).astype(int))
         self.assertEqual(signs, [1, 1, -1, -1, 1, 1, -1, -1])
 
+    def test_ge_single_echo_sign_flip(self):
+        # One echo and a frame for each excitation: 1 baseline, 2 water and 4 metabolite
+        # frames, where the header counts 1 and 2 averages of nex=2.
+        from mrs_megapress_lcmodel import ge_pfile
+
+        signs, npts, off_data = [1, 1, -1, 1, -1, 1, -1], 2, 2000
+        fields = {
+            0: ("<f4", 24.0), 70: ("<i2", 1), 72: ("<i2", 2), 74: ("<i2", 6), 82: ("<i2", 4),
+            102: ("<i2", npts), 104: ("<i2", 7), 216: ("<f4", 2000.0), 232: ("<f4", 4.0),
+            292: ("<f4", 1.0), 424: ("<i4", 1277704040), 1468: ("<i4", off_data),
+        }
+        buf = bytearray(off_data)
+        for offset, (dtype, value) in fields.items():
+            buf[offset:offset + np.dtype(dtype).itemsize] = np.array([value], dtype).tobytes()
+        values = [[s * (10 * i + p + 1), 0] for i, s in enumerate(signs) for p in range(npts)]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "a.7"
+            path.write_bytes(bytes(buf) + np.array(values, "<i4").tobytes())
+            metab, water, _ = ge_pfile.load_ge_condition(path)
+        self.assertEqual(list(water[0, 0].real), [11, 21])
+        self.assertEqual(list(metab[0, 0].real), [31, 41, 51, 61])
+
+    def test_philips_water_has_no_constant_phase(self):
+        from mrs_megapress_lcmodel import biggaba, philips_sdat
+
+        time = np.arange(64) * 5e-4
+        water = np.exp(1j * (2.0 + 0.3 * np.sin(40 * time)) - 20 * time)
+        rows = np.repeat(np.exp(-20 * time)[:, None], 4, axis=1).astype(complex)
+        with (
+            patch.object(philips_sdat, "load_philips_condition", return_value=(rows, {"deltat": 5e-4})),
+            patch.object(philips_sdat, "read_spar", return_value={}),
+            patch.object(philips_sdat, "read_sdat", return_value=water[None, :]),
+        ):
+            _, _, found, _ = biggaba._reconstruct_philips_pair(*[Path("x")] * 4)
+        np.testing.assert_allclose(found, water * np.exp(-2.0j), atol=1e-12)
 
     def test_basis_resolution(self):
         from mrs_megapress_lcmodel.biggaba import biggaba_basis

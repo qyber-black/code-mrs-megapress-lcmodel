@@ -35,7 +35,7 @@ _archived-raw is a replay of preserved LCModel RAW - **not bit-reproducible**; t
 
 Source: `results/quant_biggaba_megapress/biggaba_metabolite_relative.csv` (+ `biggaba_reference_match.json`). There is no per-subject truth in vivo, so relative concentrations are judged by their physiological plausibility (median metab/Cr within a 3T literature band - the edit-off medians are tissue-molar, e.g. NAA/Cr ~1.3) and their **consistency** (CV across subjects, the scale-invariant reproducibility). The one metabolite with a published value, **GABA+/Cr**, is scored formally against the Big GABA consensus.
 
-**GABA+/Cr vs published Big GABA (Mikkelsen 2017/2019):** global calibration x0.437, max-normalised MAE 0.124, 3/3 scored vendors match -> **overall PASS**. (Calibration removes a single global scale offset; it does not affect the relative pattern or the CVs.)
+**GABA+/Cr vs published Big GABA (Mikkelsen 2017/2019):** global calibration x0.434, max-normalised MAE 0.125, 3/3 scored vendors match -> **overall PASS**. (Calibration removes a single global scale offset; it does not affect the relative pattern or the CVs.)
 
 Medians are tissue-molar (NAA/Cr ~1.3). **in range** = median within a physiological 3T literature band; **consistent** = metab/Cr CV within the reproducibility ceiling.
 
@@ -49,12 +49,12 @@ Medians are tissue-molar (NAA/Cr ~1.3). **in range** = median within a physiolog
 | GE | mI | 67 | 0.64 (16%) | 0.48 (17%) | [ok] | [ok] |
 | GE | GSH | 0 | - | - | - | - |
 | GE | GABA | 67 | 0.379 (16%) | 0.28 (17%) | - | [ok] |
-| Philips | NAA | 97 | 1.3 (8%) | 1 (0%) | [ok] | [ok] |
-| Philips | Glu | 98 | 0.717 (10%) | 0.551 (7%) | [ok] | [ok] |
+| Philips | NAA | 100 | 1.3 (9%) | 1 (0%) | [ok] | [ok] |
+| Philips | Glu | 98 | 0.716 (10%) | 0.551 (7%) | [ok] | [ok] |
 | Philips | Gln | 74 | 0.174 (22%) | 0.132 (19%) | [ok] | [ok] |
 | Philips | mI | 95 | 0.624 (12%) | 0.478 (11%) | [ok] | [ok] |
 | Philips | GSH | 1 | 0.27 (0%) | 0.2 (0%) | [ok] | - |
-| Philips | GABA | 101 | 0.254 (17%) | 0.195 (14%) | - | [ok] |
+| Philips | GABA | 101 | 0.257 (17%) | 0.196 (14%) | - | [ok] |
 | Siemens | NAA | 60 | 1.35 (8%) | 1 (0%) | [ok] | [ok] |
 | Siemens | Glu | 59 | 0.765 (11%) | 0.576 (8%) | [ok] | [ok] |
 | Siemens | Gln | 57 | 0.19 (24%) | 0.142 (19%) | [ok] | [ok] |
@@ -68,13 +68,13 @@ Source: `results/quant_biggaba_press/biggaba_press_metabolite_relative.csv`. Une
 
 | Vendor | Metabolite | n | metab/Cr median (CV%) | metab/NAA median (CV%) | in range | consistent |
 | --- | --- | --- | --- | --- | --- | --- |
-| GE | NAA | 57 | 1.42 (6%) | 1 (0%) | [ok] | [ok] |
-| GE | Glu | 56 | 1.41 (12%) | 1.01 (10%) | [ok] | [ok] |
-| GE | Gln | 45 | 0.426 (22%) | 0.297 (22%) | [ok] | [ok] |
-| GE | mI | 56 | 0.791 (12%) | 0.549 (9%) | [ok] | [ok] |
-| GE | GSH | 45 | 0.196 (40%) | 0.136 (40%) | [ok] | [x] |
-| GE | Tau | 35 | 0.269 (18%) | 0.189 (22%) | [ok] | [ok] |
-| GE | GABA | 16 | 0.199 (15%) | 0.145 (15%) | [ok] | [ok] |
+| GE | NAA | 66 | 1.42 (6%) | 1 (0%) | [ok] | [ok] |
+| GE | Glu | 66 | 1.41 (9%) | 1 (9%) | [ok] | [ok] |
+| GE | Gln | 63 | 0.439 (20%) | 0.306 (20%) | [ok] | [ok] |
+| GE | mI | 67 | 0.794 (9%) | 0.556 (10%) | [ok] | [ok] |
+| GE | GSH | 55 | 0.175 (36%) | 0.12 (32%) | [ok] | [x] |
+| GE | Tau | 51 | 0.269 (20%) | 0.19 (21%) | [ok] | [ok] |
+| GE | GABA | 24 | 0.207 (16%) | 0.15 (18%) | [ok] | [ok] |
 | Philips | NAA | 104 | 1.37 (7%) | 1 (0%) | [ok] | [ok] |
 | Philips | Glu | 104 | 1.35 (10%) | 0.977 (8%) | [ok] | [ok] |
 | Philips | Gln | 101 | 0.416 (19%) | 0.307 (19%) | [ok] | [ok] |

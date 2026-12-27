@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.3
+
+- GE P-files with one echo and a frame for each excitation (Big GABA PRESS of sites G7 and G8)
+  have signals whose sign alternates between frames. The reader now undoes this, as it did for
+  two echoes. The average had kept less than 3% of the metabolite and water signals.
+- The constant phase of the Philips MEGA-PRESS water reference is removed before the
+  eddy-current correction, as for PRESS. It had been put into the edited spectra, which changed
+  GABA+/Cr of some subjects by up to 23%, mostly at site P1.
+
 ## 1.0.2
 
 - GE data of 5000 Hz (sites G1, G4 and, for PRESS, G5) are resampled to a dwell time of
