@@ -166,6 +166,7 @@ quant_biggaba_megapress:
 	  --output runs/quant_biggaba_megapress_govindaraju --profile megapress-biggaba --basis-tag govindaraju --binary $(LCMODEL)
 	$(PYTHON) -m mrs_megapress_lcmodel.release.publish_quant_results biggaba-mega \
 	  --run runs/quant_biggaba_megapress --results results/quant_biggaba_megapress \
+	  --beside govindaraju:runs/quant_biggaba_megapress_govindaraju \
 	  --compare stiff-kasier:runs/quant_biggaba_megapress \
 	  --compare stiff-govindaraju:runs/quant_biggaba_megapress_govindaraju \
 	  --compare mm3co-fixedGauss:runs/quant_biggaba_megapress_mm3co \
@@ -227,6 +228,7 @@ quant_wand_megapress:
 	  --output runs/quant_wand_megapress_govindaraju --profile megapress-biggaba --basis-tag govindaraju --binary $(LCMODEL)
 	$(PYTHON) -m mrs_megapress_lcmodel.release.publish_quant_results wand \
 	  --run runs/quant_wand_megapress --results results/quant_wand_megapress \
+	  --beside govindaraju:runs/quant_wand_megapress_govindaraju \
 	  --compare stiff-kasier:runs/quant_wand_megapress \
 	  --compare stiff-govindaraju:runs/quant_wand_megapress_govindaraju \
 	  --compare mm3co-gsoft:runs/quant_wand_megapress_gsoft

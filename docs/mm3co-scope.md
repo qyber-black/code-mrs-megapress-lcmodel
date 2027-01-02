@@ -4,7 +4,7 @@ Scope + plan for adding an explicit **co-edited macromolecule at 3.0 ppm (MM3co)
 MEGA-PRESS difference fit, so LCModel separates GABA from the overlapping MM instead of a stiff
 spline baseline absorbing it - the co-edited-MM GABA-CRLB lever. **Implemented and compared** (see the
 A/B below, `docs/best-lcmodel-baseline.md`, and each `results/quant_*_megapress/approach_comparison.md`);
-an alternative to the default. Companion to
+a variant of the two fits that are reported in full. Companion to
 `docs/biggaba-scope.md` (which describes the default stiff-baseline MM handling).
 
 ## Why
@@ -65,7 +65,7 @@ already uses `nsimul=0` to suppress the built-in set; here NSIMUL counts the CHS
 ## Result
 
 `results/quant_biggaba_megapress/approach_comparison.md` and
-`results/quant_wand_megapress/approach_comparison.md` compare both models with the default. `controls.py` has
+`results/quant_wand_megapress/approach_comparison.md` compare both models with the fits without it. `controls.py` has
 the profiles `megapress-biggaba-mm3co` and `megapress-biggaba-mm3co-gsoft`, and `refit-megapress` applies them
 to an existing run. GABA+ is then the sum `GABA+MM30`.
 

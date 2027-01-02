@@ -5,7 +5,7 @@ For each dataset, this page names the configuration to compare another method wi
 | Dataset | Configuration | File in `results/` |
 | --- | --- | --- |
 | Phantoms | `dicom-none` for every series, on the spectra both methods have | `quant_benchmark_megapress/arm_comparison_common_spectra.csv`, `variants/dicom-none.csv` |
-| Big GABA, WAND, edited | `megapress-biggaba` with the Kaiser basis, next to the Govindaraju basis | `quant_biggaba_megapress/`, `quant_wand_megapress/`: `approach_comparison.md` |
+| Big GABA, WAND, edited | `megapress-biggaba`, with both the Kaiser and the Govindaraju basis | `quant_biggaba_megapress/`, `quant_wand_megapress/`, and `govindaraju/` in each |
 | Big GABA, PRESS | `press-biggaba` with LCModel's 3 T basis | `quant_biggaba_press/biggaba_press_report.md` |
 | Fitting challenge | `fitchallenge-press` with the basis of the challenge | `quant_fitchallenge_press/fitchallenge_report.md` |
 
@@ -21,8 +21,13 @@ For each dataset, this page names the configuration to compare another method wi
 
 ## The basis for edited spectra in vivo
 
-The Kaiser and the Govindaraju difference basis for Siemens differ in GABA alone. Its signal is weaker in the
-Govindaraju basis, with 0.77 times the norm, so the fitted amounts are higher. In Big GABA the Kaiser basis, the
-default since the first release, does not reproduce the published pattern for GE, and the Govindaraju basis does for
-all vendors with the same subjects. Three vendor means are little evidence, and neither dataset has a
-known truth. Report both where the choice could matter. `discussion-biggaba.md` has the details.
+**Report both the Kaiser and the Govindaraju basis.** They differ in GABA alone: its signal is weaker in
+the Govindaraju basis, with 0.77 to 0.78 times the norm, so the fitted amounts are higher. In Big GABA the Kaiser basis does
+not reproduce the published pattern for GE, and the Govindaraju basis does for all vendors with the
+same subjects. Three vendor means are little evidence, and neither dataset has a known truth, so the
+results do not settle which is right. A conclusion that holds with one of them only should be
+stated as such.
+
+The files in `quant_biggaba_megapress/` and `quant_wand_megapress/` are for the Kaiser basis, and those
+in their subfolder `govindaraju/` for the other. `run-biggaba` and `run-wand` use the Kaiser
+basis unless `--basis-tag` is given. `discussion-biggaba.md` has the details.

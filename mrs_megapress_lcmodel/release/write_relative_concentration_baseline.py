@@ -132,6 +132,10 @@ def _phantom_section(results_dir: Path, flat: list[dict]) -> list[str]:
     return lines
 
 
+# Difference bases of the edited fits: the run itself, and its subfolder govindaraju/.
+BASES = ("Kaiser", "Govindaraju")
+
+
 def _biggaba_section(run_dir: Path, flat: list[dict]) -> list[str]:
     metab_rows = _read_csv(run_dir / "biggaba_metabolite_relative.csv")
     ref_path = run_dir / "biggaba_reference_match.json"
@@ -147,23 +151,38 @@ def _biggaba_section(run_dir: Path, flat: list[dict]) -> list[str]:
         "value, **GABA+/Cr**, is scored formally against the Big GABA consensus.",
         "",
     ]
+    refs = {BASES[0]: ref}
+    second = run_dir / "govindaraju" / "biggaba_reference_match.json"
+    if second.is_file():
+        refs[BASES[1]] = json.loads(second.read_text())
     if ref:
-        cal = ref.get("calibration_factor", float("nan"))
-        mae = ref.get("max_normalised_mae", float("nan"))
-        verdict = reference_verdict(ref)
+        lines += [
+            "**GABA+/Cr vs published Big GABA (Mikkelsen 2017/2019)**, for both difference bases. Calibration "
+            "removes one scale for all vendors; it does not affect the pattern or the CVs. Cells: calibrated "
+            "mean (fits of CRLB <= 20%, CV).",
+            "",
+            "| Basis | calibration | max-normalised MAE | GE | Philips | Siemens | vendors that match | overall |",
+            "| --- | --- | --- | --- | --- | --- | --- | --- |",
+        ]
+    for basis, r in refs.items() if ref else ():
+        cal = r.get("calibration_factor", float("nan"))
+        mae = r.get("max_normalised_mae", float("nan"))
+        verdict = reference_verdict(r)
         cal_s = "n/a" if cal != cal else f"x{cal:.3f}"
         mae_s = "n/a" if mae != mae else f"{mae:.3f}"
-        lines += [
-            f"**GABA+/Cr vs published Big GABA (Mikkelsen 2017/2019):** global calibration {cal_s}, "
-            f"max-normalised MAE {mae_s}, {ref.get('n_vendors_pass', 0)}/{ref.get('n_vendors_scored', 0)} "
-            f"scored vendors match -> **overall {verdict}**. (Calibration removes a single global "
-            "scale offset; it does not affect the relative pattern or the CVs.)",
-            "",
+        rows = {v["vendor"]: v for v in r.get("rows", [])}
+        cells = [
+            f"{v['our_cal_mean']:.3f} (n={v['n_qc']}, {v['our_cv']:.0f}%)" if (v := rows.get(name)) else "-"
+            for name in ("GE", "Philips", "Siemens")
         ]
+        lines.append(f"| {basis} | {cal_s} | {mae_s} | " + " | ".join(cells)
+                     + f" | {r.get('n_vendors_pass', 0)}/{r.get('n_vendors_scored', 0)} | {verdict} |")
         flat.append({
             "domain": "biggaba", "group": "all-vendors", "variant": "diff", "metabolite": "GABA+/Cr",
-            "value": mae_s, "cv_or_ci": "", "extra": f"calibration={cal_s};verdict={verdict}",
+            "value": mae_s, "cv_or_ci": "", "extra": f"basis={basis};calibration={cal_s};verdict={verdict}",
         })
+    if ref:
+        lines.append("")
     if metab_rows:
         lines += [
             "Medians are tissue-molar (NAA/Cr ~1.3). **in range** = median within a physiological "
@@ -271,30 +290,37 @@ def _fitchallenge_section(run_dir: Path, flat: list[dict]) -> list[str]:
 
 
 def _wand_section(run_dir: Path, flat: list[dict]) -> list[str]:
-    rows = [r for r in _read_csv(run_dir / "biggaba_reproducibility.csv") if r.get("grouping") == "site"]
-    if not rows:
+    tables = {
+        basis: {r["group"]: r for r in _read_csv(folder / "biggaba_reproducibility.csv") if r.get("grouping") == "site"}
+        for basis, folder in zip(BASES, (run_dir, run_dir / "govindaraju"))
+    }
+    tables = {basis: rows for basis, rows in tables.items() if rows}
+    if not tables:
         return []
     lines = [
         "## WAND (in-vivo, single-site) - multi-region MEGA-PRESS GABA+/Cr reproducibility",
         "",
-        f"Source: `{run_dir}/biggaba_reproducibility.csv`. WAND ses-05 (Cardiff/CUBRIC, Siemens Prisma "
-        "TE68) reuses the Big GABA Siemens pipeline. Single-site, four voxels - isolates within-cohort "
-        "reproducibility (GABA+/Cr CV) from cross-site variance; occipital carries the highest GABA.",
+        f"Source: `{run_dir}/biggaba_reproducibility.csv` and the same file in `govindaraju/`. WAND ses-05 "
+        "(Cardiff/CUBRIC, Siemens Prisma TE68) reuses the Big GABA Siemens pipeline. One site and four voxels, so "
+        "the CV of GABA+/Cr has no variance between sites. The two bases have different scales. Cells: median, "
+        "robust CV (fits of CRLB <= 20%).",
         "",
-        "| Voxel | n | CRLB <= 20% | GABA+/Cr median | GABA+/Cr robust CV |",
-        "| --- | --- | --- | --- | --- |",
+        "| Voxel | n | " + " | ".join(tables) + " |",
+        "| --- | --- | " + " | ".join("---" for _ in tables) + " |",
     ]
-    for r in sorted(rows, key=lambda x: x.get("group", "")):
-        mean, cv = _f(r.get("gaba_cr_median", "")), _f(r.get("gaba_cr_robust_cv_percent", ""))
-        lines.append(
-            f"| {r.get('group','')} | {r.get('n_subjects','')} | {r.get('n_qc_pass','')} | "
-            f"{mean:.3g} | {cv:.1f}% |" if mean == mean else
-            f"| {r.get('group','')} | {r.get('n_subjects','')} | {r.get('n_qc_pass','')} | - | - |")
-        flat.append({
-            "domain": "wand", "group": r.get("group", ""), "variant": "megapress",
-            "metabolite": "GABA", "value": r.get("gaba_cr_median", ""),
-            "cv_or_ci": r.get("gaba_cr_robust_cv_percent", ""), "extra": f"qc_pass={r.get('n_qc_pass','')}",
-        })
+    for group in sorted(set().union(*tables.values())):
+        cells, n = [], ""
+        for basis, rows in tables.items():
+            r = rows.get(group, {})
+            n = n or r.get("n_subjects", "")
+            median, cv = _f(r.get("gaba_cr_median", "")), _f(r.get("gaba_cr_robust_cv_percent", ""))
+            cells.append(f"{median:.3g}, {cv:.1f}% ({r.get('n_qc_pass', '')})" if median == median else "-")
+            flat.append({
+                "domain": "wand", "group": group, "variant": "megapress", "metabolite": "GABA",
+                "value": r.get("gaba_cr_median", ""), "cv_or_ci": r.get("gaba_cr_robust_cv_percent", ""),
+                "extra": f"basis={basis};qc_pass={r.get('n_qc_pass', '')}",
+            })
+        lines.append(f"| {group} | {n} | " + " | ".join(cells) + " |")
     lines.append("")
     return lines
 

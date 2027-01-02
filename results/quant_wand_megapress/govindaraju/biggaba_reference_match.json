@@ -1,0 +1,25 @@
+{
+  "rows": [
+    {
+      "vendor": "Siemens",
+      "n_qc": 563,
+      "scored": true,
+      "our_raw_mean": 0.3455161280367495,
+      "our_sd": 0.06524695085912388,
+      "our_cv": 18.88390890169507,
+      "our_cal_mean": 0.116,
+      "ref_mean": 0.116,
+      "ref_sd": 0.012,
+      "ref_cv": 10.7,
+      "dev_cal": 0.0,
+      "dev_cal_sd": 0.0,
+      "dev_raw_pct": 197.8587310661634,
+      "pass": true
+    }
+  ],
+  "calibration_factor": 0.3357296247185952,
+  "max_normalised_mae": 0.0,
+  "n_vendors_scored": 1,
+  "n_vendors_pass": 1,
+  "overall_pass": null
+}

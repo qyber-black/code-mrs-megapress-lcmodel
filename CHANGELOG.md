@@ -30,6 +30,8 @@ Results in vivo:
 
 - GABA+/Cr and creatine are not limited any more. The limit of 0.4 on GABA+/Cr had removed 22 of 67 GE
   subjects of Big GABA with an acceptable CRLB. The reports also have the median over all fits.
+- Big GABA and WAND are reported in full with both the Kaiser and the Govindaraju difference basis, the latter in the
+  subfolder `govindaraju/` of their results.
 - The spread is also given as a robust CV. With one vendor the match with the published pattern is
   reported as not testable, since that vendor sets the calibration.
 - Glutathione is reported; it had been looked up under another name.

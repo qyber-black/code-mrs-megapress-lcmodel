@@ -30,7 +30,8 @@ phantom,dicom,off,mI,0.0947,0.0574-0.1319,r=0.838;arm=dicom-b0-correct
 phantom,scanner-dat,off,mI,0.0940,0.0642-0.1237,r=0.864;arm=scanner-none
 phantom,dicom,off,Tau,0.1112,0.0736-0.1488,r=0.914;arm=dicom-on-to-off-align
 phantom,scanner-dat,off,Tau,0.1258,0.0841-0.1676,r=0.962;arm=scanner-dat-b0-correct
-biggaba,all-vendors,diff,GABA+/Cr,0.154,,calibration=x0.417;verdict=FAIL
+biggaba,all-vendors,diff,GABA+/Cr,0.154,,basis=Kaiser;calibration=x0.417;verdict=FAIL
+biggaba,all-vendors,diff,GABA+/Cr,0.115,,basis=Govindaraju;calibration=x0.320;verdict=PASS
 biggaba,GE,off,NAA,1.332,5.00958,consistent=yes
 biggaba,GE,off,Glu,0.766,9.73932,consistent=yes
 biggaba,GE,off,Gln,0.19,14.0347,consistent=yes
@@ -96,7 +97,11 @@ fitchallenge,combination,press,Cr+PCr,,0.000,crlb=4
 fitchallenge,combination,press,GPC+PCho,,0.039,crlb=30
 fitchallenge,combination,press,Ins+Gly,,0.036,crlb=5
 fitchallenge,combination,press,Glc+Tau,,0.099,crlb=37
-wand,anteriorcingulate,megapress,GABA,0.230836,8.85773,qc_pass=153
-wand,occipital,megapress,GABA,0.238299,7.26164,qc_pass=148
-wand,rightauditory,megapress,GABA,0.362681,20.5686,qc_pass=138
-wand,smleft,megapress,GABA,0.230191,13.1633,qc_pass=116
+wand,anteriorcingulate,megapress,GABA,0.230836,8.85773,basis=Kaiser;qc_pass=153
+wand,anteriorcingulate,megapress,GABA,0.323762,8.15831,basis=Govindaraju;qc_pass=153
+wand,occipital,megapress,GABA,0.238299,7.26164,basis=Kaiser;qc_pass=148
+wand,occipital,megapress,GABA,0.33926,7.16597,basis=Govindaraju;qc_pass=148
+wand,rightauditory,megapress,GABA,0.362681,20.5686,basis=Kaiser;qc_pass=138
+wand,rightauditory,megapress,GABA,0.419274,14.3212,basis=Govindaraju;qc_pass=138
+wand,smleft,megapress,GABA,0.230191,13.1633,basis=Kaiser;qc_pass=116
+wand,smleft,megapress,GABA,0.317114,14.3338,basis=Govindaraju;qc_pass=124

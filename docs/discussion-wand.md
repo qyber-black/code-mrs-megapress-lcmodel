@@ -9,20 +9,23 @@ is no known truth, so the result is a spread, not an accuracy.
 The numbers are in the generated files of `results/quant_wand_megapress/`:
 
 - `biggaba_reproducibility.md`: GABA+/Cr per voxel;
+- `govindaraju/biggaba_reproducibility.md`: the same with the Govindaraju basis;
 - `approach_comparison.md`: the same for each basis and macromolecule model;
 - `biggaba_metabolite_relative.csv`: the metabolites of the edit-off spectrum.
 
 ## Findings
 
-- All 611 voxels are reconstructed and fitted; 555 have a CRLB of GABA+ of at most 20 percent.
-- The median GABA+/Cr is 0.24 occipital, 0.23 anterior cingulate, 0.23 sensorimotor and 0.36 right
-  auditory, with a robust CV of 7, 9, 13 and 21 percent.
-- The sensorimotor voxel loses the most fits to the CRLB, 42 of 158.
+- All 611 voxels are reconstructed and fitted with both bases; 555 (Kaiser) and 563 (Govindaraju) have a
+  CRLB of GABA+ of at most 20 percent.
+- Kaiser: the median GABA+/Cr is 0.24 occipital, 0.23 anterior cingulate, 0.23 sensorimotor and 0.36
+  right auditory, with a robust CV of 7, 9, 13 and 21 percent.
+- Govindaraju: 0.34, 0.32, 0.32 and 0.42, with a robust CV of 7, 8, 14 and 14 percent. Values from
+  different bases cannot be compared directly.
+- Both give the highest value in the right auditory voxel, and lose the most fits to the CRLB in the sensorimotor
+  voxel, 42 and 34 of 158.
 - Whether the higher value and the wider spread in the right auditory voxel are physiological or come from
   the quality of its spectra is not established.
-- The Govindaraju basis gives a similar robust CV, with 14 percent in the right auditory voxel, and
-  values 1.2 to 1.4 times as high. Values from different bases cannot be compared directly.
-- `mm3co-gsoft` reports the sum `GABA+MM30`, on a scale two to three times that of the default.
+- `mm3co-gsoft` reports the sum `GABA+MM30`, on a scale two to three times that of the Kaiser basis.
 
 One vendor sets its own calibration factor, so the comparison with the published pattern cannot be
 tested here. `biggaba_reference_match.md` says so.

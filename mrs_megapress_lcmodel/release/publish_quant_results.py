@@ -11,6 +11,7 @@ not just asserted.
 Usage:
   publish_quant_results.py <kind> --run <run_dir> --results <results_dir> \
       [--compare LABEL:run_dir ...]      # for the MEGA-PRESS approach comparison
+      [--beside NAME:run_dir ...]        # the same summaries of another approach, in <results_dir>/NAME
 where <kind> in {biggaba-mega, wand, biggaba-press, fitchallenge}.
 """
 from __future__ import annotations
@@ -45,6 +46,9 @@ SUMMARY_FILES = {
     ],
 }
 SUMMARY_FILES["wand"] = SUMMARY_FILES["biggaba-mega"]
+
+# The approaches whose results are given in full; the others are variants in the comparison.
+REPORTED = ("stiff-kasier", "stiff-govindaraju")
 
 
 def _scrub_published_text(text: str) -> str:
@@ -89,7 +93,7 @@ def _mega_comparison(compare: list[tuple[str, Path]], results: Path) -> None:
         "Reasonable approaches (all share the same reconstruction + edit-off fit; only the difference "
         "fit changes). Metric: max-normalised MAE of calibrated GABA+/Cr vs the published Big GABA "
         "consensus (lower = better); per-vendor calibrated GABA+/Cr with the number of fits of CRLB <= 20% "
-        "and the CV. The fitted values are not limited. The default is **marked**.",
+        "and the CV. The fitted values are not limited. The Kaiser (stiff-kasier) and the Govindaraju basis are both reported in full; the other rows are variants.",
         "",
         "| Approach | calibration | max-norm MAE | GE | Philips | Siemens | overall |",
         "| --- | --- | --- | --- | --- | --- | --- |",
@@ -110,10 +114,9 @@ def _mega_comparison(compare: list[tuple[str, Path]], results: Path) -> None:
             f"| {label} | x{float(d['calibration_factor']):.3f} | {mae:.3f} | "
             f"{cell('GE')} | {cell('Philips')} | {cell('Siemens')} | "
             f"{reference_verdict(d)} |")
-    # Mark the default, which need not have the lowest MAE.
     for i, ln in enumerate(lines):
-        if ln.startswith("| ") and compare and ln.split("|")[1].strip() == compare[0][0]:
-            lines[i] = ln.replace(f"| {compare[0][0]} |", f"| **{compare[0][0]}** (default) |", 1)
+        if ln.startswith("| ") and (label := ln.split("|")[1].strip()) in REPORTED:
+            lines[i] = ln.replace(f"| {label} |", f"| **{label}** |", 1)
     lines += [
         "",
         "The MM3co approaches report GABA+ as the sum `GABA+MM30`, so their scale differs from that of the "
@@ -129,12 +132,12 @@ def _wand_comparison(compare: list[tuple[str, Path]], results: Path) -> None:
         "# Approach comparison - WAND MEGA-PRESS (single-site reproducibility)",
         "",
         "Per region: median GABA+/Cr, its robust CV (1.4826 MAD over the median), and the number of fits of CRLB <= 20%. The fitted values are "
-        "not limited. The default is **marked**.",
+        "not limited. The Kaiser (stiff-kasier) and the Govindaraju basis are both reported in full; the last row is a variant.",
         "",
         "| Approach | " + " | ".join(regions) + " | total QC |",
         "| --- | " + " | ".join(["---"] * len(regions)) + " | --- |",
     ]
-    for idx, (label, run) in enumerate(compare):
+    for label, run in compare:
         f = run / "biggaba_reproducibility.csv"
         if not f.is_file():
             continue
@@ -150,7 +153,7 @@ def _wand_comparison(compare: list[tuple[str, Path]], results: Path) -> None:
                 total_qc += int(qc) if str(qc).isdigit() else 0
             else:
                 cells.append("-")
-        name = f"**{label}** (default)" if idx == 0 else label
+        name = f"**{label}**" if label in REPORTED else label
         lines.append(f"| {name} | " + " | ".join(cells) + f" | {total_qc} |")
     lines += [
         "",
@@ -196,9 +199,17 @@ def main() -> int:
     ap.add_argument("--results", type=Path, required=True)
     ap.add_argument("--compare", action="append", default=[],
                     help="LABEL:run_dir for an approach in the comparison (repeatable; primary/adopted first).")
+    ap.add_argument("--beside", action="append", default=[],
+                    help="NAME:run_dir of an approach reported beside the first, with the same summaries (repeatable).")
     args = ap.parse_args()
 
     n = copy_summaries(args.run, args.results, args.kind)
+    for item in args.beside:
+        name, run = item.split(":", 1)
+        copied = copy_summaries(Path(run), args.results / name, args.kind)
+        if not copied:
+            ap.error(f"no summaries in {run}")
+        n += copied
     if args.compare:
         compare = [(c.split(":", 1)[0], Path(c.split(":", 1)[1])) for c in args.compare]
         if args.kind == "wand":

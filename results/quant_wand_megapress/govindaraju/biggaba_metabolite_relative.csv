@@ -1,0 +1,7 @@
+vendor,metabolite,n,n_outliers,cr_median,cr_cv_percent,naa_median,naa_cv_percent,ref_lo,ref_hi,in_range,consistent
+Siemens,NAA,611,0,1.316,9.5025,1,0,1.1,1.7,yes,yes
+Siemens,Glu,606,5,0.75,12.0367,0.554238,13.6916,0.55,1.3,yes,yes
+Siemens,Gln,526,1,0.187,21.742,0.141296,20.4423,0.1,0.5,yes,yes
+Siemens,mI,607,3,0.83,9.16568,0.626617,14.6267,0.4,1,yes,yes
+Siemens,GSH,589,12,0.14,17.0897,0.103466,21.8834,0.05,0.35,yes,yes
+Siemens,GABA,539,24,0.339618,15.5505,0.249778,15.8852,,,,yes

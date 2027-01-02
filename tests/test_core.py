@@ -2803,5 +2803,46 @@ class FitChallengeNameTests(unittest.TestCase):
         self.assertEqual(_sum_of_parts([(0.0, 999), (0.0, 999)]), (0.0, 999))
 
 
+
+class BothBasesTests(unittest.TestCase):
+    """Edited in vivo results are given for the Kaiser and the Govindaraju basis."""
+
+    def test_summaries_are_published_beside_the_first(self):
+        from mrs_megapress_lcmodel.release import publish_quant_results as publish
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("one", "two"):
+                (root / name).mkdir()
+                (root / name / "biggaba_reproducibility.csv").write_text(f"from\n{name}\n")
+            command = ["publish", "wand", "--run", f"{root}/one", "--results", f"{root}/out"]
+            with patch.object(sys, "argv", [*command, "--beside", f"second:{root}/two"]), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                publish.main()
+            self.assertIn("one", (root / "out/biggaba_reproducibility.csv").read_text())
+            self.assertIn("two", (root / "out/second/biggaba_reproducibility.csv").read_text())
+            with patch.object(sys, "argv", [*command, "--beside", f"second:{root}/none"]), \
+                    contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                publish.main()
+
+    def test_the_combined_baseline_has_both(self):
+        from mrs_megapress_lcmodel.release.write_relative_concentration_baseline import _biggaba_section, _wand_section
+
+        head = "grouping,group,n_subjects,n_qc_pass,gaba_cr_median,gaba_cr_robust_cv_percent\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            first, second = Path(tmp), Path(tmp) / "govindaraju"
+            second.mkdir()
+            for folder, median, mae in ((first, 0.25, 0.2), (second, 0.5, 0.1)):
+                (folder / "biggaba_reproducibility.csv").write_text(head + f"site,occipital,9,8,{median},7.0\n")
+                match = {"calibration_factor": 0.4, "max_normalised_mae": mae, "rows": []}
+                (folder / "biggaba_reference_match.json").write_text(json.dumps(match))
+            flat = []
+            wand, biggaba = "\n".join(_wand_section(first, flat)), "\n".join(_biggaba_section(first, flat))
+        self.assertIn("| occipital | 9 | 0.25, 7.0% (8) | 0.5, 7.0% (8) |", wand)
+        self.assertIn("| Kaiser | x0.400 | 0.200 |", biggaba)
+        self.assertIn("| Govindaraju | x0.400 | 0.100 |", biggaba)
+        self.assertEqual([r["value"] for r in flat], ["0.25", "0.5", "0.200", "0.100"])
+
+
 if __name__ == "__main__":
     unittest.main()

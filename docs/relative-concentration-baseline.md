@@ -35,7 +35,12 @@ _archived-raw is a replay of preserved LCModel RAW - **not bit-reproducible**; t
 
 Source: `results/quant_biggaba_megapress/biggaba_metabolite_relative.csv` (+ `biggaba_reference_match.json`). There is no per-subject truth in vivo, so relative concentrations are judged by their physiological plausibility (median metab/Cr within a 3T literature band - the edit-off medians are tissue-molar, e.g. NAA/Cr ~1.3) and their **consistency** (CV across subjects, the scale-invariant reproducibility). The one metabolite with a published value, **GABA+/Cr**, is scored formally against the Big GABA consensus.
 
-**GABA+/Cr vs published Big GABA (Mikkelsen 2017/2019):** global calibration x0.417, max-normalised MAE 0.154, 2/3 scored vendors match -> **overall FAIL**. (Calibration removes a single global scale offset; it does not affect the relative pattern or the CVs.)
+**GABA+/Cr vs published Big GABA (Mikkelsen 2017/2019)**, for both difference bases. Calibration removes one scale for all vendors; it does not affect the pattern or the CVs. Cells: calibrated mean (fits of CRLB <= 20%, CV).
+
+| Basis | calibration | max-normalised MAE | GE | Philips | Siemens | vendors that match | overall |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Kaiser | x0.417 | 0.154 | 0.156 (n=67, 17%) | 0.109 (n=101, 17%) | 0.095 (n=54, 22%) | 2/3 | FAIL |
+| Govindaraju | x0.320 | 0.115 | 0.147 (n=67, 14%) | 0.108 (n=101, 15%) | 0.101 (n=54, 18%) | 3/3 | PASS |
 
 Medians are tissue-molar (NAA/Cr ~1.3). **in range** = median within a physiological 3T literature band; **consistent** = metab/Cr CV within the reproducibility ceiling.
 
@@ -127,14 +132,14 @@ Source: `results/quant_fitchallenge_press/fitchallenge_metabolite_accuracy.csv`.
 
 ## WAND (in-vivo, single-site) - multi-region MEGA-PRESS GABA+/Cr reproducibility
 
-Source: `results/quant_wand_megapress/biggaba_reproducibility.csv`. WAND ses-05 (Cardiff/CUBRIC, Siemens Prisma TE68) reuses the Big GABA Siemens pipeline. Single-site, four voxels - isolates within-cohort reproducibility (GABA+/Cr CV) from cross-site variance; occipital carries the highest GABA.
+Source: `results/quant_wand_megapress/biggaba_reproducibility.csv` and the same file in `govindaraju/`. WAND ses-05 (Cardiff/CUBRIC, Siemens Prisma TE68) reuses the Big GABA Siemens pipeline. One site and four voxels, so the CV of GABA+/Cr has no variance between sites. The two bases have different scales. Cells: median, robust CV (fits of CRLB <= 20%).
 
-| Voxel | n | CRLB <= 20% | GABA+/Cr median | GABA+/Cr robust CV |
-| --- | --- | --- | --- | --- |
-| anteriorcingulate | 158 | 153 | 0.231 | 8.9% |
-| occipital | 157 | 148 | 0.238 | 7.3% |
-| rightauditory | 138 | 138 | 0.363 | 20.6% |
-| smleft | 158 | 116 | 0.23 | 13.2% |
+| Voxel | n | Kaiser | Govindaraju |
+| --- | --- | --- | --- |
+| anteriorcingulate | 158 | 0.231, 8.9% (153) | 0.324, 8.2% (153) |
+| occipital | 157 | 0.238, 7.3% (148) | 0.339, 7.2% (148) |
+| rightauditory | 138 | 0.363, 20.6% (138) | 0.419, 14.3% (138) |
+| smleft | 158 | 0.23, 13.2% (116) | 0.317, 14.3% (124) |
 
 ## How to read this as a baseline
 

@@ -57,7 +57,8 @@ Big GABA consensus (GABA+/Cr) and within-cohort reproducibility (CV).
 | `biggaba_metabolite_relative.csv` | Per-vendor median +/- CV of every edit-off metabolite relative to Cr and to NAA, with in-range / consistent flags. |
 | `biggaba_subject_results.csv` | **Per-subject** GABA+/Cr, GABA+/water, CRLB, edit-off Cr, and the QC verdict + reason. |
 | `biggaba_water_calibration.csv` | Per-vendor creatine-referenced absolute water calibration (factor, accepted tCr). |
-| `approach_comparison.md` | **The variant comparison** - difference basis (kasier vs govindaraju) x MM handling (stiff-baseline / mm3co-fixedGauss / mm3co-gsoft): published-agreement MAE + per-vendor n/CV per approach, with the adopted default marked and the tradeoffs footnoted. |
+| `approach_comparison.md` | **The variant comparison** - difference basis (kasier vs govindaraju) x MM handling (stiff-baseline / mm3co-fixedGauss / mm3co-gsoft): published-agreement MAE + per-vendor n/CV per approach, with the two bases that are reported in full in bold. |
+| `govindaraju/` | The files above, except the two comparisons, for the fit with the Govindaraju difference basis. The files themselves are for the Kaiser basis. |
 | `predicted_concentrations.csv` | **Per-spectrum predicted concentrations across all variants** - one row per (approach, vendor, site, subject, variant [off/diff], metabolite): concentration, %SD, ratio/Cr. Lets the approaches be compared spectrum-by-spectrum. |
 | `biggaba_manifest.json` | Run provenance. |
 | `lcmodel_run_summary.csv` | LCModel per-job status/diagnostics. |
