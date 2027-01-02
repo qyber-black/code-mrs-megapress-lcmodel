@@ -4,28 +4,28 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mrs_megapress_lcmodel"
-version = "1.0.3"
+version = "1.1.0"
 description = "Reproducible LCModel workflows for MRS MEGAPRESS quantification."
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = {text = "AGPL-3.0-or-later"}
 authors = [
   {name = "Sophie Shermer", email = "lw1660@gmail.com"},
   {name = "Frank C Langbein", email = "frank@langbein.org"},
 ]
-dependencies = ["numpy==2.3.3", "pyMapVBVD==0.6.1", "matplotlib==3.10.5", "pydicom==3.0.1"]
+dependencies = ["numpy==2.3.3", "scipy>=1.16", "pyMapVBVD==0.6.1", "matplotlib==3.10.5", "pydicom==3.0.1"]
 classifiers = [
   "Development Status :: 5 - Production/Stable",
   "License :: OSI Approved :: GNU Affero General Public License v3 or later (AGPLv3+)",
   "Programming Language :: Python :: 3",
-  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
   "Topic :: Scientific/Engineering :: Medical Science Apps.",
 ]
 
 [project.urls]
 Repository = "https://qyber.black/mrs/code-mrs-megapress-lcmodel"
-Inputs = "https://qyber.black/mrs/code-mrs-megapress-lcmodel/-/blob/v1.0.3/docs/inputs.md"
-Results = "https://qyber.black/mrs/code-mrs-megapress-lcmodel/-/blob/v1.0.3/docs/quantification-results.md"
+Inputs = "https://qyber.black/mrs/code-mrs-megapress-lcmodel/-/blob/v1.1.0/docs/inputs.md"
+Results = "https://qyber.black/mrs/code-mrs-megapress-lcmodel/-/blob/v1.1.0/docs/quantification-results.md"
 
 [project.scripts]
 mrs-megapress-lcmodel = "mrs_megapress_lcmodel.__main__:main"

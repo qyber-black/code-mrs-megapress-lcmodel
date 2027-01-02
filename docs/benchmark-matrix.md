@@ -3,7 +3,7 @@
 This workflow compares two different questions:
 
 - LCModel quantification accuracy against the **known benchmark concentrations**
-  in `<SERIES>/concentrations.json`.
+  in the `concentrations` of `<SERIES>/info.json`.
 - Spectral reconstruction fidelity against preserved archived LCModel RAW files
   where matching archived RAW exists.
 
@@ -124,7 +124,7 @@ Latest full-benchmark discussion: [results-quant_benchmark_megapress.md](results
 ## Metrics
 
 Errors are **max-normalised mean absolute errors** per spectrum against
-`concentrations.json`, matching the phantom benchmark convention used elsewhere
+`concentrations` of `info.json`, matching the phantom benchmark convention used elsewhere
 in this repository. Lower is better.
 
 LCModel input amplitudes are not independently normalised per spectrum. Scanner

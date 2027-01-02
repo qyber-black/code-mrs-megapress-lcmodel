@@ -249,12 +249,31 @@ def common_zero_order_phase(off: np.ndarray, on: np.ndarray) -> tuple[np.ndarray
     return off * factor, on * factor, phase
 
 
-def classify_on_off(off_transients: np.ndarray, on_transients: np.ndarray) -> tuple[np.ndarray, np.ndarray, bool]:
-    off_energy = float(np.linalg.norm(off_transients))
-    on_energy = float(np.linalg.norm(on_transients))
-    if on_energy < off_energy:
-        return off_transients, on_transients, False
-    return on_transients, off_transients, True
+def naa_on_to_off(off: np.ndarray, on: np.ndarray, dwell: float, hzpppm: float) -> float:
+    """Height of NAA with editing on over that with editing off; NaN without an axis or a signal."""
+    if hzpppm <= 0 or dwell <= 0:
+        return float("nan")
+
+    def height(state: np.ndarray) -> float:
+        fid = state.mean(axis=1) if state.ndim > 1 else state
+        mask = np.abs(ppm_axis(len(fid), dwell, hzpppm) - NAA_REFERENCE_PPM) <= 0.2
+        return float(np.max(np.abs(np.fft.fftshift(np.fft.fft(fid)))[mask])) if np.any(mask) else 0.0
+
+    off_height = height(off)
+    return height(on) / off_height if off_height > 0 else float("nan")
+
+
+def classify_on_off(
+    off_transients: np.ndarray, on_transients: np.ndarray, dwell: float = 0.0, hzpppm: float = 0.0
+) -> tuple[np.ndarray, np.ndarray, bool]:
+    """Exchange the two states if NAA shows that their labels are wrong.
+
+    The editing pulse at 1.9 ppm saturates NAA at 2.01 ppm, so NAA is strong with editing off.
+    The labels are kept unless NAA is more than twice as strong in the state labelled on.
+    """
+    if naa_on_to_off(off_transients, on_transients, dwell, hzpppm) > 2.0:
+        return on_transients, off_transients, True
+    return off_transients, on_transients, False
 
 
 def reference_shift_naa(
@@ -282,8 +301,9 @@ def invert_diff_if_needed(off: np.ndarray, diff: np.ndarray, dwell: float, hzppp
     mask = (ppm >= NAA_REFERENCE_PPM - 0.2) & (ppm <= NAA_REFERENCE_PPM + 0.2)
     if not np.any(mask):
         return diff, False
-    peak = float(np.real(spectrum[mask].mean()))
-    if peak > 0:
+    # ON - OFF has NAA opposite to OFF, whatever the phase of the data.
+    off_spectrum = np.fft.fftshift(np.fft.fft(off))
+    if float(np.real(np.vdot(off_spectrum[mask], spectrum[mask]))) > 0:
         return -diff, True
     return diff, False
 
@@ -298,10 +318,11 @@ def edit_subspec_align_l2(off: np.ndarray, on: np.ndarray, dwell: float, hzpppm:
         on_aligned, shift, phase, _ = register_fid(on, off, dwell, max_shift_hz=15.0)
         return off, on_aligned, shift, phase
     best_shift, best_phase, best_residual = 0.0, 0.0, float("inf")
+    target = np.fft.fftshift(np.fft.fft(off))[mask]
     for shift in np.arange(-20.0, 20.25, 0.5):
-        phase = _optimal_phase_deg(apply_frequency_phase(on, dwell, float(shift), 0.0), off)
-        corrected = apply_frequency_phase(on, dwell, float(shift), phase)
-        residual = float(np.linalg.norm(corrected[mask] - off[mask]))
+        band = np.fft.fftshift(np.fft.fft(apply_frequency_phase(on, dwell, float(shift), 0.0)))[mask]
+        phase = _optimal_phase_deg(band, target)
+        residual = float(np.linalg.norm(band * np.exp(1j * np.deg2rad(phase)) - target))
         if residual < best_residual:
             best_shift, best_phase, best_residual = float(shift), phase, residual
     on_aligned = apply_frequency_phase(on, dwell, best_shift, best_phase)
@@ -580,9 +601,9 @@ def _finalize_pair(
     diff = on - off
     naa_shift_hz = 0.0
     if apply_naa_ref:
-        # Independent per-state referencing (each state finds its own NAA peak).
+        # NAA is nulled with editing on, so both states take the shift of the edit-off state.
         off, naa_shift_hz = reference_shift_naa(off, dwell, hzpppm)
-        on, _ = reference_shift_naa(on, dwell, hzpppm)
+        on = apply_frequency_phase(on, dwell, naa_shift_hz, 0.0)
         diff = on - off
     elif apply_joint_ref:
         # Reference OFF absolutely and move DIFF by the same shift, so the ON/OFF
@@ -622,9 +643,9 @@ def _profile_steps(profile: str) -> dict[str, bool]:
             "dat-off-reference", "dat-realign-jointref",
         },
         "edit_align": profile in {"dat-realign-editalign", "dat-realign-full", "dicom-realign-full", "dat-realign-jointref"},
-        # Independent per-state NAA referencing (fine for OFF, breaks DIFF cancellation).
+        # Referencing to NAA of the edit-off state, over +-0.2 ppm.
         "naa_ref": profile in {"dat-reference-invert", "dat-realign-full", "dicom-realign-full", "dat-off-reference"},
-        # Joint referencing: reference OFF, apply the same shift to DIFF (keeps cancellation).
+        # The same over +-0.35 ppm.
         "joint_ref": profile in {"dat-realign-jointref"},
         "invert": profile in {"dat-reference-invert", "dat-realign-full", "dicom-realign-full"},
         "phantom_reject": profile.startswith("phantom-megapress"),
@@ -702,7 +723,7 @@ def process_edit_transients(
     steps = _profile_steps(effective_profile)
     on_off_swapped = False
     if steps["classify"]:
-        off_work, on_work, on_off_swapped = classify_on_off(off_work, on_work)
+        off_work, on_work, on_off_swapped = classify_on_off(off_work, on_work, dwell, hzpppm)
 
     ecc_applied = False
     if steps["ecc"]:

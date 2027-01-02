@@ -192,6 +192,9 @@ class SeriesInfo:
         return payload
 
 
+# Asks for the preprocessing profile recorded for each series in its ``info.json``.
+AUTO_PREPROCESS = "auto"
+
 STAGE1_PRESET_DEFAULTS: dict[str, dict[str, Any]] = {
     "water-combine": {
         "twix_object_index": -1,
@@ -251,7 +254,7 @@ STAGE1_PRESET_DEFAULTS: dict[str, dict[str, Any]] = {
     },
     "phasecor-eco": {
         "twix_object_index": -1,
-        "edit_counter": {"name": "Eco", "off": 1, "on": 0},
+        "edit_counter": {"name": "Eco", "off": 0, "on": 1},
         "coil_combine": "phasecor",
         "raw_transform": "conjugate",
         "raw_scale_mode": "fixed",
@@ -259,7 +262,7 @@ STAGE1_PRESET_DEFAULTS: dict[str, dict[str, Any]] = {
     },
     "phasecor-eco-paired": {
         "twix_object_index": -1,
-        "edit_counter": {"name": "Eco", "off": 1, "on": 0},
+        "edit_counter": {"name": "Eco", "off": 0, "on": 1},
         "coil_combine": "phasecor",
         "raw_transform": "conjugate",
         "raw_scale_mode": "fixed",
@@ -343,7 +346,12 @@ def resolve_series_preprocess(
     *,
     variant: str = "diff",
 ) -> str:
-    if requested_preprocess != "none":
+    """Profile to run: the one requested, or for ``auto`` the one recorded for the series.
+
+    The recorded profiles (``quant_config``) had the lowest error on the phantoms of the
+    series themselves, so results with ``auto`` are not an independent test.
+    """
+    if requested_preprocess != AUTO_PREPROCESS:
         return requested_preprocess
     return preprocess_for_source(info, input_source, variant)
 

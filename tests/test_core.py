@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import contextlib
 import csv
+import io
 import json
 import subprocess
 import sys
@@ -34,6 +36,8 @@ from mrs_megapress_lcmodel.scanner_dat import (
     paired_edit_transients,
     prepare_scanner_raw_jobs,
     process_scan_preprocessed,
+    read_twix_data,
+    samples_before_echo,
     scale_spectra,
     select_pair_counter,
     twix_measurement,
@@ -2016,6 +2020,8 @@ class BigGabaTests(unittest.TestCase):
         # Break the PATTERN (not just the scale): one vendor moved off-trend must FAIL.
         broken = rows_for("Philips", 2.0 * ref["Philips"]["mean"]) + rows_for("Siemens", 0.05)
         self.assertFalse(biggaba_reference_match(broken)["overall_pass"])
+        alone = [row for row in broken if row["vendor"] == "Siemens"]
+        self.assertIsNone(biggaba_reference_match(alone)["overall_pass"])
 
         # A vendor with too few subjects is reported but NOT scored.
         few = rows_for("GE", ref["GE"]["mean"], n=BIGGABA_MATCH_MIN_N - 1) + \
@@ -2371,10 +2377,10 @@ class BigGabaTests(unittest.TestCase):
     def test_qc_gate(self):
         from mrs_megapress_lcmodel.biggaba import _qc
 
-        self.assertEqual(_qc(10, 0.12, 11.5), (True, "pass"))
-        self.assertEqual(_qc(35, 0.12, 11.5)[0], False)   # CRLB too high
-        self.assertEqual(_qc(10, 5.0, 11.5)[0], False)    # GABA/Cr blown up
-        self.assertEqual(_qc(10, 0.12, 10500.0)[0], False)  # cr_off implausible
+        self.assertEqual(_qc(10, 0.12), (True, "pass"))
+        self.assertEqual(_qc(35, 0.12), (False, "crlb>20"))
+        self.assertEqual(_qc(10, 5.0), (True, "pass"))  # the value itself is not limited
+        self.assertEqual(_qc(999, float("nan")), (False, "no_fit"))
 
     def test_biggaba_control_stiff_baseline_full_basis(self):
         # megapress-biggaba diff: stiff spline baseline, no chuse1 restriction.
@@ -2524,6 +2530,277 @@ class BigGabaTests(unittest.TestCase):
                     install_dir=Path(tmp) / "lcmodel",
                     auto_setup=False,
                 )
+
+
+class SamplesBeforeEchoTests(unittest.TestCase):
+    """The reader drops what a sequence records before the echo."""
+
+    @staticmethod
+    def _image(points: int, acquired: int, before: int, acquisitions: int = 4) -> MagicMock:
+        image = MagicMock(spec=["unsorted", "fullSize", "dataSize", "iceParam", "cutOff", "freeParam", "NAcq"])
+        ramp = np.arange(points, dtype=complex)[:, None, None]
+        image.unsorted.return_value = np.broadcast_to(ramp, (points, 2, acquisitions)).copy()
+        image.fullSize, image.dataSize, image.NAcq = [acquired], [points], acquisitions
+        image.iceParam = np.zeros((acquisitions, 24))
+        image.iceParam[:, 4] = before
+        image.cutOff = np.zeros((acquisitions, 2))
+        image.freeParam = np.zeros((acquisitions, 4))
+        return image
+
+    def test_count_is_scaled_and_its_place_depends_on_the_sequence(self) -> None:
+        image = self._image(2080, 4160, 26)
+        self.assertEqual(samples_before_echo(image, "%CustomerSeq%\\eja_svs_mpress", 4160, 2080), 13)
+        self.assertEqual(samples_before_echo(image, "%CustomerSeq%\\svs_edit_529", 4160, 2080), 0)
+        self.assertEqual(samples_before_echo(image, "%CustomerSeq%\\svs_edit", 4160, 2080), 0)
+
+    def test_counts_that_differ_or_do_not_fit_are_errors(self) -> None:
+        image = self._image(2080, 4160, 25)
+        with self.assertRaises(RuntimeError):
+            samples_before_echo(image, "eja_svs_mpress", 4160, 2080)
+        image.iceParam[0, 4] = 24
+        with self.assertRaises(RuntimeError):
+            samples_before_echo(image, "eja_svs_mpress", 4160, 2080)
+
+    def test_reader_starts_at_the_echo_for_data_and_phase_correction(self) -> None:
+        meas = {"image": self._image(2080, 4160, 26), "phasecor": self._image(2080, 4160, 26),
+                "noise": self._image(2080, 4160, 26),
+                "hdr": {"Config": {"SequenceFileName": "%CustomerSeq%\\eja_svs_mpress"}}}
+        with patch("mrs_megapress_lcmodel.scanner_dat.twix_measurement", return_value=meas):
+            data, metadata = read_twix_data(Path("x.dat"), False, include_auxiliary=True)
+        self.assertEqual(data.shape[0], 2067)
+        self.assertEqual(data[0, 0, 0], 13)
+        self.assertEqual(metadata["samples_before_echo_removed"], 13)
+        self.assertEqual(metadata["_auxiliary"]["phasecor"][0, 0, 0], 13)
+        self.assertEqual(metadata["_auxiliary"]["noise"].shape[0], 2080)
+
+
+def _edited_pair(
+    shift_hz: float = 0.0, points: int = 1024, dwell: float = 5e-4, hzpppm: float = 123.2
+) -> tuple[np.ndarray, np.ndarray]:
+    """One transient with editing off and one with it on: NAA at 2.01 ppm only when off."""
+    time = np.arange(points) * dwell
+
+    def peak(ppm: float) -> np.ndarray:
+        return np.exp(-2j * np.pi * (ppm - 4.7) * hzpppm * time - 15 * time)
+
+    off = peak(2.01) + 0.6 * peak(3.03)
+    on = (0.05 * peak(2.01) + 0.6 * peak(3.03)) * np.exp(2j * np.pi * shift_hz * time)
+    return off[:, None], on[:, None]
+
+
+class EditStateTests(unittest.TestCase):
+    def test_states_are_told_apart_by_naa_and_not_by_energy(self) -> None:
+        from mrs_megapress_lcmodel.preprocess import classify_on_off, naa_on_to_off
+
+        off, on = _edited_pair()
+        self.assertLess(naa_on_to_off(off, on, 5e-4, 123.2), 0.2)
+        loud = on[:, 0] + 30 * np.exp(-40 * np.arange(1024) * 5e-4)  # water left
+        for first, second, swapped in ((off, on, False), (on, off, True), (off, loud[:, None], False)):
+            a, b, was = classify_on_off(first, second, 5e-4, 123.2)
+            self.assertEqual(was, swapped)
+            np.testing.assert_array_equal(a, off)
+        self.assertFalse(classify_on_off(on, off)[2])  # no axis, so the labels stay
+
+    def test_the_difference_keeps_its_sign_for_any_phase(self) -> None:
+        from mrs_megapress_lcmodel.preprocess import invert_diff_if_needed
+
+        off, on = (state[:, 0] for state in _edited_pair())
+        for phase in np.deg2rad([0, 90, 135, 180, 270]):
+            turned, diff = off * np.exp(1j * phase), (on - off) * np.exp(1j * phase)
+            self.assertFalse(invert_diff_if_needed(turned, diff, 5e-4, 123.2)[1])
+            self.assertTrue(invert_diff_if_needed(turned, -diff, 5e-4, 123.2)[1])
+
+    def test_exchanged_states_give_a_warning(self) -> None:
+        from mrs_megapress_lcmodel.scanner_dat import warn_if_states_are_exchanged
+
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            self.assertFalse(warn_if_states_are_exchanged(Path("a.dat"), float("nan")))
+            self.assertFalse(warn_if_states_are_exchanged(Path("a.dat"), 0.3))
+            self.assertTrue(warn_if_states_are_exchanged(Path("a.dat"), 5.0))
+        self.assertIn("a.dat: NAA is 5.0 times", output.getvalue())
+
+    def test_presets_have_the_states_of_their_sequences(self) -> None:
+        from mrs_megapress_lcmodel.series_info import STAGE1_PRESET_DEFAULTS
+
+        for name, preset in STAGE1_PRESET_DEFAULTS.items():
+            counter = preset["edit_counter"]
+            expected = (0, 1) if counter["name"] == "Eco" else (1, 0)
+            self.assertEqual((counter["off"], counter["on"]), expected, name)
+
+    def test_alignment_of_the_states_finds_a_shift_on_creatine(self) -> None:
+        from mrs_megapress_lcmodel.preprocess import edit_subspec_align_l2
+
+        off, on = _edited_pair(shift_hz=4.0)
+        _off, aligned, shift, _phase = edit_subspec_align_l2(off[:, 0], on[:, 0], 5e-4, 123.2)
+        self.assertAlmostEqual(shift, -4.0, delta=0.5)
+        ppm = 4.7 - np.fft.fftshift(np.fft.fftfreq(1024, 5e-4)) / 123.2
+        band = (ppm > 2.9) & (ppm < 3.15)
+        residual = np.abs(np.fft.fftshift(np.fft.fft(aligned - off[:, 0])))[band].max()
+        self.assertLess(residual, 0.1 * np.abs(np.fft.fftshift(np.fft.fft(off[:, 0])))[band].max())
+
+
+    def test_referencing_moves_both_states_by_the_shift_of_naa_with_editing_off(self) -> None:
+        from mrs_megapress_lcmodel.preprocess import process_edit_transients
+
+        off, on = _edited_pair()
+        ramp = np.exp(2j * np.pi * 8.0 * np.arange(1024) * 5e-4)[:, None]
+        pair = [np.repeat(state * ramp, 4, axis=1) for state in (off, on)]
+        spectra, meta = process_edit_transients(*pair, 5e-4, profile="dat-realign-full", hzpppm=123.2)
+        self.assertAlmostEqual(meta["preprocess_naa_shift_hz"], -8.0, delta=1.0)
+        spectrum = np.abs(np.fft.fftshift(np.fft.fft(spectra["diff"])))
+        ppm = 4.7 - np.fft.fftshift(np.fft.fftfreq(1024, 5e-4)) / 123.2
+        creatine, naa = (spectrum[np.abs(ppm - at) < 0.1].max() for at in (3.03, 2.01))
+        self.assertLess(creatine, 0.05 * naa)
+
+
+class ProfileRequestTests(unittest.TestCase):
+    def test_none_runs_none_and_auto_runs_the_recorded_profile(self) -> None:
+        from mrs_megapress_lcmodel.series_info import (
+            QuantSourceConfig,
+            QuantVariantConfig,
+            resolve_series_preprocess,
+        )
+
+        info = MagicMock(stage2_default="none")
+        info.resolved_quant_config = {
+            "off": QuantVariantConfig(
+                scanner_dat=QuantSourceConfig(preprocess_profile="dat-realign-full", arm_id="a")
+            )
+        }
+        self.assertEqual(resolve_series_preprocess(info, "scanner_dat", "none", variant="off"), "none")
+        self.assertEqual(resolve_series_preprocess(info, "scanner_dat", "auto", variant="off"), "dat-realign-full")
+        self.assertEqual(resolve_series_preprocess(info, "scanner_dat", "dat-pair-diff", variant="off"), "dat-pair-diff")
+
+
+class FinishedFitTests(unittest.TestCase):
+    def test_only_a_completed_fit_of_the_same_inputs_is_kept(self) -> None:
+        from mrs_megapress_lcmodel.lcmodel import _input_hashes, _is_finished
+
+        with tempfile.TemporaryDirectory() as tmp:
+            job = Path(tmp)
+            (job / "control.file").write_text("control")
+            (job / "data.raw").write_text("signal")
+            inputs = _input_hashes(job)
+            record = job / "lcmodel_status.json"
+            (job / "out.table").write_text("table")
+            self.assertFalse(_is_finished(job, inputs))  # no record of the fit
+            record.write_text(json.dumps({"returncode": 0, **inputs}))
+            self.assertTrue(_is_finished(job, inputs))
+            (job / "out.table").write_text("")
+            self.assertFalse(_is_finished(job, inputs))  # stopped
+            (job / "out.table").write_text("table")
+            (job / "data.raw").write_text("another signal")
+            self.assertFalse(_is_finished(job, _input_hashes(job)))
+            record.write_text(json.dumps({"returncode": 1, **_input_hashes(job)}))
+            self.assertFalse(_is_finished(job, _input_hashes(job)))
+
+
+class ArmSelectionTests(unittest.TestCase):
+    @staticmethod
+    def _rows(errors: dict[str, list[float]]) -> list[dict]:
+        return [
+            {"series": "E1", "variant": "diff", "arm_id": arm, "index": i, "spectrum_overall_nmae": value}
+            for arm, values in errors.items() for i, value in enumerate(values)
+        ]
+
+    def test_an_arm_with_fewer_spectra_cannot_win(self) -> None:
+        from mrs_megapress_lcmodel.benchmark_matrix import select_arms
+
+        row, = select_arms(self._rows({"a": [0.2, 0.2, 0.2], "b": [0.3, 0.3, 0.3], "c": [0.01]}))
+        self.assertEqual((row["selected_arm"], row["matched_spectra"]), ("a", 3))
+        self.assertEqual((row["arms_compared"], row["arms_with_fewer_spectra"]), (2, 1))
+
+    def test_leave_one_out_chooses_without_the_scored_spectrum(self) -> None:
+        from mrs_megapress_lcmodel.benchmark_matrix import select_arms
+
+        row, = select_arms(self._rows({"a": [0.0, 0.3, 0.3], "b": [0.25, 0.25, 0.15]}))
+        self.assertEqual(row["selected_arm"], "a")
+        self.assertAlmostEqual(row["mae"], 0.2)
+        # Without spectrum 0 arm b is better; without 1 and 2 arm a is.
+        self.assertAlmostEqual(row["leave_one_out_mae"], (0.25 + 0.3 + 0.3) / 3)
+
+
+class TissueCorrectionTests(unittest.TestCase):
+    def test_sites_of_both_acquisitions_find_their_fractions(self) -> None:
+        import re
+
+        source = Path("mrs_megapress_lcmodel/biggaba.py").read_text()
+        pattern = re.search(r'site_key = re\.sub\(r"([^"]+)"', source).group(1)
+        self.assertEqual([re.sub(pattern, "", s) for s in ("S1_MP", "G7_P", "P10")], ["S1", "G7", "P10"])
+
+    def test_creatine_gets_its_own_relaxation_in_the_water_scale(self) -> None:
+        from mrs_megapress_lcmodel import biggaba
+
+        used = biggaba.metabolite_attenuation(biggaba.GABA_T1, biggaba.GABA_T2)
+        own = biggaba.metabolite_attenuation(biggaba.CR_T1, biggaba.CR_T2)
+        factor = biggaba._creatine_relaxation({"tissue_corrected": True, "metabolite_attenuation": used})
+        self.assertAlmostEqual(factor, used / own)
+        self.assertEqual(biggaba._creatine_relaxation({"tissue_corrected": False, "metabolite_attenuation": 1.0}), 1.0)
+
+
+class SubSpectrumAlignmentTests(unittest.TestCase):
+    dwell, hzpppm = 5e-4, 123.2
+
+    def _state(self, naa: float, *, water_ppm: float = 4.68, choline: float = 0.5, seed: int | None = None) -> np.ndarray:
+        t = np.arange(2048) * self.dwell
+        peaks = ((water_ppm, 1.0), (3.92, 0.6), (3.2, choline), (3.03, 1.0), (2.01, naa))
+        fid = sum(a * np.exp(2j * np.pi * (4.7 - ppm) * self.hzpppm * t - 12 * t) for ppm, a in peaks)
+        if seed is not None:
+            noise = np.random.default_rng(seed)
+            fid = fid + 0.4 * (noise.normal(size=t.size) + 1j * noise.normal(size=t.size))
+        return fid
+
+    def test_noisy_choline_does_not_move_on_by_a_wrong_peak(self) -> None:
+        from mrs_megapress_lcmodel.biggaba import _align_subspec_water
+
+        for seed in range(8):
+            off = self._state(1.5, choline=0.2, seed=2 * seed)
+            on = self._state(0.0, choline=0.2, seed=2 * seed + 1)
+            _, meta = _align_subspec_water(off, on, self.dwell, self.hzpppm)
+            self.assertLess(abs(meta["subspec_shift_hz"]), 2.0)
+
+    def test_a_large_shift_is_found_from_the_peaks(self) -> None:
+        from mrs_megapress_lcmodel.biggaba import _align_subspec_water
+
+        t = np.arange(2048) * self.dwell
+        for hertz in (-20.0, 20.0):
+            on = self._state(0.0) * np.exp(2j * np.pi * hertz * t)
+            _, meta = _align_subspec_water(self._state(1.5), on, self.dwell, self.hzpppm)
+            self.assertAlmostEqual(meta["subspec_shift_hz"], -hertz, delta=0.2)
+
+    def test_choline_is_used_when_water_differs_between_the_states(self) -> None:
+        from mrs_megapress_lcmodel.biggaba import _align_subspec_water
+
+        t = np.arange(2048) * self.dwell
+        on = self._state(0.0, water_ppm=4.75) * np.exp(2j * np.pi * 2.0 * t)
+        _, meta = _align_subspec_water(self._state(1.5), on, self.dwell, self.hzpppm)
+        self.assertEqual(meta["subspec_reference"], "choline")
+        self.assertAlmostEqual(meta["subspec_shift_hz"], -2.0, delta=0.2)
+
+
+class RobustSpreadTests(unittest.TestCase):
+    def test_an_extreme_fit_does_not_set_the_spread(self) -> None:
+        from mrs_megapress_lcmodel.biggaba import _robust_cv
+
+        values = [0.20, 0.22, 0.24, 0.26, 0.28]
+        self.assertAlmostEqual(_robust_cv(values), 100 * 1.4826 * 0.02 / 0.24)
+        self.assertAlmostEqual(_robust_cv([*values[:-1], 5.0]), _robust_cv(values))
+
+
+class FitChallengeNameTests(unittest.TestCase):
+    def test_sums_match_in_any_order(self) -> None:
+        from mrs_megapress_lcmodel.fitchallenge import _norm_name
+
+        self.assertEqual(_norm_name("Glc + Tau"), _norm_name("Tau+Glc"))
+        self.assertNotEqual(_norm_name("Cr+PCr"), _norm_name("Cr"))
+
+    def test_a_missing_sum_has_the_bound_of_full_correlation(self) -> None:
+        from mrs_megapress_lcmodel.fitchallenge import _sum_of_parts
+
+        self.assertEqual(_sum_of_parts([(3.0, 10), (1.0, 30)]), (4.0, 15))
+        self.assertEqual(_sum_of_parts([(0.0, 999), (2.0, 20)]), (2.0, 20))
+        self.assertEqual(_sum_of_parts([(0.0, 999), (0.0, 999)]), (0.0, 999))
 
 
 if __name__ == "__main__":

@@ -1,18 +1,18 @@
 # Big GABA - in-vivo MEGA-PRESS reproducibility
 
-GABA+/water is the water-scaled GABA from the edited-difference fit, tissue- and relaxation-corrected per subject where voxel tissue fractions are available (Gasparovic/Osprey; uncalibrated pure-WM WCONC otherwise). GABA+/Cr divides it by total creatine from the co-registered edit-off fit. Statistics pool the **QC-passing** subjects per group (Big GABA reports after excluding failed fits): CRLB <= 20 %SD, 0.01 <= GABA+/Cr <= 0.4, 5 <= edit-off Cr <= 25.
+GABA+/water is the water-scaled GABA from the edited-difference fit, tissue- and relaxation-corrected per subject where voxel tissue fractions are available (Gasparovic/Osprey; uncalibrated pure-WM WCONC otherwise). GABA+/Cr divides it by total creatine from the co-registered edit-off fit. Statistics pool the **QC-passing** subjects per group (Big GABA reports after excluding failed fits): CRLB <= 20 %SD. The fitted values are not limited. The robust CV is 1.4826 MAD over the median. The last column has the median over all fits, whatever their CRLB.
 
-Subjects: 611, QC-pass 497/611. Exclusions - cr_off_implausible: 3, crlb>20: 24, gaba_cr_out_of_range: 87.
+Subjects: 611, QC-pass 555/611. Exclusions - crlb>20: 56.
 
 ## Per vendor / site (QC-passing GABA+ mean +/- std, CV%)
 
-| Grouping | Group | Vendor | n | QC-pass | GABA+/water mean+/-std (CV%) | GABA+/Cr mean+/-std (CV%) |
-| --- | --- | --- | --- | --- | --- | --- |
-| site | anteriorcingulate | Siemens | 158 | 153/158 | 5.04 +/- 0.56 (11%) | 0.299 +/- 0.022 (7%) |
-| site | occipital | Siemens | 157 | 151/157 | 6.36 +/- 0.55 (9%) | 0.346 +/- 0.024 (7%) |
-| site | rightauditory | Siemens | 138 | 60/138 | 7.72 +/- 0.86 (11%) | 0.366 +/- 0.023 (6%) |
-| site | smleft | Siemens | 158 | 133/158 | 5.44 +/- 0.44 (8%) | 0.314 +/- 0.021 (7%) |
-| vendor | Siemens | Siemens | 611 | 497/611 | 5.87 +/- 1 (18%) | 0.325 +/- 0.033 (10%) |
+| Grouping | Group | Vendor | n | QC-pass | GABA+/water mean+/-std (CV%) | GABA+/Cr mean+/-std (CV%) | GABA+/Cr median (robust CV%) | all fits: GABA+/Cr median (n) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| site | anteriorcingulate | Siemens | 158 | 153/158 | 3.38 +/- 0.4 (12%) | 0.232 +/- 0.026 (11%) | 0.231 (9%) | 0.23 (158) |
+| site | occipital | Siemens | 157 | 148/157 | 4.04 +/- 0.44 (11%) | 0.238 +/- 0.026 (11%) | 0.238 (7%) | 0.237 (157) |
+| site | rightauditory | Siemens | 138 | 138/138 | 5.17 +/- 0.87 (17%) | 0.367 +/- 0.075 (21%) | 0.363 (21%) | 0.363 (138) |
+| site | smleft | Siemens | 158 | 116/158 | 3.46 +/- 0.56 (16%) | 0.22 +/- 0.038 (17%) | 0.23 (13%) | 0.21 (158) |
+| vendor | Siemens | Siemens | 611 | 555/611 | 4.01 +/- 0.93 (23%) | 0.265 +/- 0.075 (28%) | 0.242 (14%) | 0.239 (611) |
 
 ## All-metabolite relative concentrations (edit-off fit, per vendor)
 
@@ -20,17 +20,17 @@ Robust **median +/- CV%** of each metabolite relative to total creatine and to N
 
 | Vendor | Metabolite | n | metab/Cr median (CV%) | metab/NAA median (CV%) | in range | consistent |
 | --- | --- | --- | --- | --- | --- | --- |
-| Siemens | NAA | 467 | 1.06 (13%) | 1 (0%) | [x] | [ok] |
-| Siemens | Glu | 97 | 0.838 (16%) | 52.9 (54%) | [ok] | [ok] |
-| Siemens | Gln | 293 | 0.542 (10%) | 0.476 (10%) | [x] | [ok] |
-| Siemens | mI | 8 | 1.76 (113%) | 10.4 (74%) | [x] | [x] |
-| Siemens | GSH | 2 | 0.806 (7%) | - | [x] | [ok] |
-| Siemens | GABA | 572 | 0.33 (14%) | 0.305 (11%) | - | [ok] |
+| Siemens | NAA | 611 | 1.32 (10%) | 1 (0%) | [ok] | [ok] |
+| Siemens | Glu | 606 | 0.75 (12%) | 0.554 (14%) | [ok] | [ok] |
+| Siemens | Gln | 526 | 0.187 (22%) | 0.141 (20%) | [ok] | [ok] |
+| Siemens | mI | 607 | 0.83 (9%) | 0.627 (15%) | [ok] | [ok] |
+| Siemens | GSH | 589 | 0.14 (17%) | 0.103 (22%) | [ok] | [ok] |
+| Siemens | GABA | 481 | 0.238 (17%) | 0.175 (17%) | - | [ok] |
 
 ## Per-vendor absolute water calibration
 
-The raw water-scaled edit-off Cr carries a per-vendor amplitude offset from the vendor water-reference conventions (Philips ~40x, GE/Siemens ~2x high). The short-TE **PRESS** acquisition reaches the physiological tissue tCr (~8 mM) directly, confirming that is the correct scale, so each vendor's absolute scale is anchored to it (creatine-referenced): **factor = accepted tCr / median(cr_off)**, applied to GABA+/water -> `gaba_water_cal` (mM). GABA+/Cr and the CVs are scale-invariant and unaffected.
+The water-scaled edit-off Cr differs between vendors. Each vendor's scale is therefore set so that its median Cr, corrected for the relaxation of creatine, is 8 mM: **factor = accepted tCr / median(cr_off)**, applied to GABA+/water -> `gaba_water_cal` (mM). These values are referenced to creatine and say nothing about the water scale itself. GABA+/Cr is the ratio of the signals, without relaxation correction.
 
 | Vendor | n | median cr_off | factor | calibrated GABA+/water (median, mM) |
 | --- | --- | --- | --- | --- |
-| Siemens | 500 | 17.76 | 0.4504 | 2.56 |
+| Siemens | 555 | 15.29 | 0.5233 | 2.01 |

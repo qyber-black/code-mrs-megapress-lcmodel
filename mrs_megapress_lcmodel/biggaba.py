@@ -72,8 +72,15 @@ TISSUE_WATER_T1 = {"GM": 1.331, "WM": 0.832, "CSF": 3.817}
 TISSUE_WATER_T2 = {"GM": 0.110, "WM": 0.0792, "CSF": 0.503}
 # GABA relaxation at 3T (Puts/Edden); used for the edited-difference metabolite.
 GABA_T1, GABA_T2 = 1.31, 0.088
-# Big GABA Siemens MEGA-PRESS protocol timing (s).
-BIGGABA_TR, BIGGABA_TE = 2.0, 0.068
+# Creatine at 3T, the values of Gannet; used for unedited spectra.
+CR_T1, CR_T2 = 1.35, 0.458 / 3
+# Big GABA protocol timing (s): MEGA-PRESS and short-TE PRESS.
+BIGGABA_TR, BIGGABA_TE, BIGGABA_PRESS_TE = 2.0, 0.068, 0.035
+
+
+def metabolite_attenuation(t1: float, t2: float, *, tr: float = BIGGABA_TR, te: float = BIGGABA_TE) -> float:
+    """Fraction of the signal left by relaxation."""
+    return float((1.0 - np.exp(-tr / t1)) * np.exp(-te / t2))
 
 
 def tissue_water_scaling(
@@ -101,7 +108,7 @@ def tissue_water_scaling(
     relax_w = {t: (1.0 - np.exp(-tr / TISSUE_WATER_T1[t])) * np.exp(-te_w / TISSUE_WATER_T2[t]) for t in frac}
     atth2o = sum(frac[t] * TISSUE_WATER_CONC[t] * relax_w[t] for t in frac) / conc_numer
     wconc = conc_numer / (1.0 - f_csf) if f_csf < 1.0 else conc_numer
-    attmet = (1.0 - np.exp(-tr / t1_metab)) * np.exp(-te / t2_metab)
+    attmet = metabolite_attenuation(t1_metab, t2_metab, tr=tr, te=te)
     return float(wconc), float(atth2o), float(attmet)
 
 
@@ -489,10 +496,11 @@ def _align_subspec_water(
     to minimise ``real(OFF) - real(ON)`` over a narrow reference window removes the
     dominant subtraction artefact. When the residual water is unstable the water
     lock misaligns the metabolites, so Osprey falls back to the Choline singlet
-    (3.2 ppm). We fit BOTH references and keep whichever leaves the smaller NAA
-    (2.01 ppm) residual in the difference - NAA is unaffected by editing and must
-    fully cancel in ON-OFF, so it is a bias-free measure of subtraction quality
-    (unlike the GABA/Cr region, which legitimately retains signal). Run BEFORE
+    (3.2 ppm). We fit BOTH references and keep whichever leaves the smaller residual
+    of the creatine CH2 singlet (3.92 ppm) in the difference: editing does not change
+    it, and neither fit uses it. NAA cannot serve, since the editing pulse at 1.9 ppm
+    saturates it. Each fit starts from the offset of the largest points in its window
+    and from zero, as noise or the slope of the water can set the first. Run BEFORE
     water removal. Returns the aligned ON FID, fit params, and reference used.
     """
     ppm = ppm_axis(len(off), dwell, hzpppm)
@@ -500,7 +508,7 @@ def _align_subspec_water(
     spec_off = _spec(off)
     spec_on = _spec(on)
     scale = float(np.max(np.abs(np.real(np.concatenate([spec_off, spec_on]))))) or 1.0
-    naa_win = (ppm >= 1.9) & (ppm <= 2.1)
+    check_win = (ppm >= 3.87) & (ppm <= 3.97)
 
     def _fit(centre: float, half: float) -> tuple[np.ndarray, float, float]:
         win = (ppm >= centre - half) & (ppm <= centre + half)
@@ -508,27 +516,29 @@ def _align_subspec_water(
             return on, 0.0, 0.0
         target = np.real(spec_off)[win] / scale
         ppm_w = ppm[win]
-        f0 = (float(ppm_w[np.argmax(np.abs(np.real(spec_off)[win]))])
-              - float(ppm_w[np.argmax(np.abs(np.real(spec_on)[win]))])) * hzpppm
+        # A positive shift lowers the ppm of a peak.
+        f0 = (float(ppm_w[np.argmax(np.abs(np.real(spec_on)[win]))])
+              - float(ppm_w[np.argmax(np.abs(np.real(spec_off)[win]))])) * hzpppm
 
         def residual(params: np.ndarray) -> np.ndarray:
             shift_hz, phase_deg = params
             adj = on * np.exp(1j * (2.0 * np.pi * shift_hz * t + np.deg2rad(phase_deg)))
             return np.real(_spec(adj))[win] / scale - target
 
-        res = least_squares(residual, x0=np.array([f0, 0.0]), method="lm", max_nfev=200)
+        fits = [least_squares(residual, x0=np.array([start, 0.0]), method="lm", max_nfev=200) for start in (f0, 0.0)]
+        res = min(fits, key=lambda fit: fit.cost)
         shift_hz, phase_deg = float(res.x[0]), float(res.x[1])
         return on * np.exp(1j * (2.0 * np.pi * shift_hz * t + np.deg2rad(phase_deg))), shift_hz, phase_deg
 
-    def _naa_residual(aligned_on: np.ndarray) -> float:
-        d = np.real(_spec(aligned_on - off))[naa_win]
+    def _residual(aligned_on: np.ndarray) -> float:
+        d = np.real(_spec(aligned_on - off))[check_win]
         return float(np.sum(d * d))
 
     candidates = [("water", centre_ppm, half_ppm), ("choline", 3.2, 0.09)]
     best = None
     for name, centre, half in candidates:
         aligned, shift_hz, phase_deg = _fit(centre, half)
-        score = _naa_residual(aligned)
+        score = _residual(aligned)
         if best is None or score < best[0]:
             best = (score, name, aligned, shift_hz, phase_deg)
     _, reference, aligned, shift_hz, phase_deg = best
@@ -1116,12 +1126,19 @@ def prepare_biggaba_jobs(
             print(f"WARNING: skipping {subject.label}: {exc}", flush=True)
             continue
         # Per-subject water scaling: tissue-corrected where fractions exist.
-        site_key = subject.site.replace("_MP", "")
+        site_key = re.sub(r"_(MP|P)$", "", subject.site)
         fractions = tissue_fractions.get((subject.vendor, site_key, subject.subject))
         if fractions is not None:
-            wconc, atth2o, attmet = tissue_water_scaling(
-                *fractions, te_water=recon.meta.get("water_reference_te_s")
-            )
+            if acquisition == "press":
+                wconc, atth2o, attmet = tissue_water_scaling(
+                    *fractions, te=BIGGABA_PRESS_TE, t1_metab=CR_T1, t2_metab=CR_T2
+                )
+            else:
+                # Both edit variants take the factor of GABA, so that GABA+/Cr is the ratio of
+                # the signals; biggaba_water_calibration corrects creatine for its own.
+                wconc, atth2o, attmet = tissue_water_scaling(
+                    *fractions, te_water=recon.meta.get("water_reference_te_s")
+                )
             tissue_meta = {"tissue_corrected": True, "fGM": fractions[0], "fWM": fractions[1], "fCSF": fractions[2]}
         else:
             wconc, atth2o, attmet = water_concentration, 1.0, 1.0
@@ -1165,8 +1182,8 @@ def prepare_biggaba_jobs(
                 "id": subject.subject,
                 "sample": subject.subject,
                 "vendor": subject.vendor,
-                "source": "biggaba_siemens",
-                "input_source": "biggaba_siemens",
+                "source": f"biggaba_{subject.vendor.lower()}",
+                "input_source": f"biggaba_{subject.vendor.lower()}",
                 "variant": current,
                 "basis": path_for_publish(basis),
                 "basis_sha256": sha256_file(basis),
@@ -1192,23 +1209,13 @@ def prepare_biggaba_jobs(
 # Result collection and reproducibility reporting
 # ---------------------------------------------------------------------------
 
-# Per-subject QC thresholds. In-vivo single-voxel GABA fits vary widely in quality;
-# Big GABA analyses report after excluding failures. A subject passes QC when the
-# GABA fit is confident (CRLB), physiologically plausible (GABA+/Cr in range), and
-# the edit-off creatine reference is sane (guards against water-scaling / difference
-# blow-ups). Chosen from the cohort's clean subjects (GABA+/Cr ~0.07-0.16).
+# Per-subject QC: LCModel's own bound on GABA+ (CRLB) and a creatine reference. The fitted
+# values themselves are not limited, since that would select subjects by the result.
 GABA_SD_CEILING = 20
-GABA_CR_MIN = 0.01
-GABA_CR_MAX = 0.4
-CR_OFF_MIN = 5.0
-CR_OFF_MAX = 25.0
 
-# Accepted healthy adult brain total creatine (Cr+PCr), mM, GM/WM mix. The MEGA
-# water-scaled edit-off Cr carries a per-vendor amplitude offset from the vendor
-# water-reference conventions (Philips ~40x, GE/Siemens ~2x high); the short-TE PRESS
-# acquisition reaches this value directly (tCr 7-11 mM, all vendors), confirming it is
-# the correct scale. We anchor each vendor's MEGA absolute scale to it - see
-# ``biggaba_water_calibration`` (creatine-referenced absolute quantification).
+# Accepted healthy adult brain total creatine (Cr+PCr), mM, GM/WM mix. The water-scaled
+# edit-off Cr differs between vendors, so each vendor's absolute scale is set to this value -
+# see ``biggaba_water_calibration`` (creatine-referenced absolute quantification).
 ACCEPTED_TISSUE_TCR = 8.0
 
 # All-metabolite relative-concentration reporting (edit-off fit). Each OFF metabolite is
@@ -1225,14 +1232,13 @@ MAD_OUTLIER_K = 3.5    # robust outlier cut: drop |x - median| > k * 1.4826 * MA
 # Within-cohort reproducibility ceiling: published Big GABA metabolite CVs run ~10-20%;
 # a metabolite whose relative concentration reproduces below this is flagged "consistent".
 CONSISTENCY_CV_MAX = 25.0
-# Display name -> edit-off out.table metabolite key (LCModel combination naming: GSH is
-# reported combined as ``+GSH``; the others are plain).
+# Display name -> edit-off out.table metabolite key.
 BIGGABA_OFF_METABOLITES = {
     "NAA": "NAA",
     "Glu": "Glu",
     "Gln": "Gln",
     "mI": "mI",
-    "GSH": "+GSH",
+    "GSH": "GSH",
 }
 # Order of the relative-concentration table (OFF metabolites then edited GABA+).
 BIGGABA_RELATIVE_ORDER = ["NAA", "Glu", "Gln", "mI", "GSH", "GABA"]
@@ -1280,15 +1286,21 @@ SUBJECT_FIELDS = [
 ]
 
 
-def _qc(gaba_sd: int, gaba_cr: float, cr_off: float) -> tuple[bool, str]:
+def _qc(gaba_sd: float, gaba_cr: float) -> tuple[bool, str]:
     """Per-subject QC verdict + reason for the first failed check."""
+    if math.isnan(gaba_cr):
+        return False, "no_fit"
     if gaba_sd > GABA_SD_CEILING:
         return False, f"crlb>{GABA_SD_CEILING}"
-    if math.isnan(gaba_cr) or not (GABA_CR_MIN <= gaba_cr <= GABA_CR_MAX):
-        return False, "gaba_cr_out_of_range"
-    if math.isnan(cr_off) or not (CR_OFF_MIN <= cr_off <= CR_OFF_MAX):
-        return False, "cr_off_implausible"
     return True, "pass"
+
+
+def _creatine_relaxation(meta: dict) -> float:
+    """Factor that turns edit-off creatine, scaled with the relaxation of GABA, into its own."""
+    used = meta.get("metabolite_attenuation")
+    if not meta.get("tissue_corrected") or not used:
+        return 1.0
+    return float(used) / metabolite_attenuation(CR_T1, CR_T2)
 
 
 def _conc(rows: dict[str, dict], metabolite: str) -> tuple[float, int, float]:
@@ -1311,6 +1323,14 @@ def _sample_stats(values: list[float]) -> dict[str, float]:
         std = 0.0
     cv = 100.0 * std / mean if mean else math.nan
     return {"n": n, "mean": mean, "std": std, "cv_percent": cv}
+
+
+def _robust_cv(values: list[float]) -> float:
+    """1.4826 MAD over the median in percent, which a few extreme fits do not change."""
+    median = float(np.median(values)) if values else math.nan
+    if not median > 0:
+        return math.nan
+    return 100.0 * 1.4826 * float(np.median(np.abs(np.asarray(values) - median))) / median
 
 
 def _robust_stats(values: list[float], *, outlier_k: float = MAD_OUTLIER_K) -> dict[str, float]:
@@ -1400,24 +1420,18 @@ def _biggaba_metabolite_relative_rows(
 def biggaba_water_calibration(subject_rows: list[dict]) -> dict[str, dict]:
     """Per-vendor absolute water calibration anchored to physiological tissue tCr.
 
-    The MEGA edit-off water-scaled Cr (``cr_off``) carries a per-vendor amplitude offset
-    from the vendor water-reference conventions (Philips ~40x, GE/Siemens ~2x high). We
-    take one factor per vendor = ``ACCEPTED_TISSUE_TCR / median(cr_off)`` over QC-passing
-    subjects and apply it to the absolute GABA+/water, giving physiological, cross-vendor
-    comparable absolutes (creatine-referenced; the short-TE PRESS run confirms the target
-    ~8 mM scale). Returns ``{vendor: {n, cr_off_median, factor}}``.
+    The water-scaled edit-off Cr (``cr_off``) differs between vendors. One factor per vendor
+    = ``ACCEPTED_TISSUE_TCR / median(cr_off)`` over QC-passing subjects, with creatine
+    corrected for its own relaxation, is applied to GABA+/water. Returns ``{vendor: {n, cr_off_median, factor}}``.
     """
     by_vendor: dict[str, list[float]] = {}
     for r in subject_rows:
         cr = r.get("cr_off")
         gsd, gcr = r.get("gaba_sd_percent"), r.get("gaba_cr")
-        # Relative QC (CRLB + GABA/Cr window) - NOT the absolute cr_off gate, which is
-        # exactly the per-vendor offset we are calibrating (it would drop Philips entirely).
-        rel_ok = (gsd is not None and gcr is not None
-                  and gsd <= GABA_SD_CEILING and not math.isnan(gcr)
-                  and GABA_CR_MIN <= gcr <= GABA_CR_MAX)
-        if rel_ok and isinstance(cr, (int, float)) and cr == cr and cr > 0:
-            by_vendor.setdefault(r["vendor"], []).append(float(cr))
+        if gsd is None or gcr is None or not _qc(gsd, gcr)[0]:
+            continue
+        if isinstance(cr, (int, float)) and cr == cr and cr > 0:
+            by_vendor.setdefault(r["vendor"], []).append(float(cr) * r.get("_cr_relaxation", 1.0))
     out: dict[str, dict] = {}
     for vendor, crs in by_vendor.items():
         med = float(np.median(crs))
@@ -1471,7 +1485,7 @@ def collect_biggaba_results(input_root: Path, output: Path | None = None) -> Pat
         naa_ok = bool(naa_off) and not math.isnan(naa_off) and naa_off != 0
         gaba_cr = gaba / cr_off if cr_off and not math.isnan(cr_off) and cr_off != 0 else math.nan
         gaba_naa = gaba / naa_off if naa_ok else math.nan
-        qc_pass, qc_reason = _qc(gaba_sd, gaba_cr, cr_off)
+        qc_pass, qc_reason = _qc(gaba_sd, gaba_cr)
 
         # All-metabolite relative concentrations from the edit-off fit (scale-invariant):
         # metab/Cr is LCModel's own ratio_cr; metab/NAA is derived from concentrations.
@@ -1509,6 +1523,7 @@ def collect_biggaba_results(input_root: Path, output: Path | None = None) -> Pat
             "qc_pass": int(qc_pass),
             "qc_reason": qc_reason,
             "_metab": metab,
+            "_cr_relaxation": _creatine_relaxation(off.get("meta") or {}),
         })
 
     # Per-vendor absolute water calibration (creatine-referenced to physiological tCr).
@@ -1546,6 +1561,7 @@ def collect_biggaba_results(input_root: Path, output: Path | None = None) -> Pat
             passed = [m for m in members if m["qc_pass"]]
             water_stats = _sample_stats([m["gaba_water"] for m in passed])
             cr_stats = _sample_stats([m["gaba_cr"] for m in passed])
+            all_cr = [m["gaba_cr"] for m in members if not math.isnan(m["gaba_cr"])]
             out_rows.append({
                 "grouping": group_key,
                 "group": name,
@@ -1558,6 +1574,10 @@ def collect_biggaba_results(input_root: Path, output: Path | None = None) -> Pat
                 "gaba_water_cv_percent": water_stats["cv_percent"],
                 "gaba_cr_mean": cr_stats["mean"],
                 "gaba_cr_std": cr_stats["std"],
+                "gaba_cr_median": float(np.median([m["gaba_cr"] for m in passed])) if passed else math.nan,
+                "gaba_cr_robust_cv_percent": _robust_cv([m["gaba_cr"] for m in passed]),
+                "n_fits": len(all_cr),
+                "gaba_cr_all_median": float(np.median(all_cr)) if all_cr else math.nan,
                 "gaba_cr_cv_percent": cr_stats["cv_percent"],
             })
         return out_rows
@@ -1567,6 +1587,7 @@ def collect_biggaba_results(input_root: Path, output: Path | None = None) -> Pat
         "grouping", "group", "vendor", "n_subjects", "n_qc_pass", "qc_pass_fraction",
         "gaba_water_mean", "gaba_water_std", "gaba_water_cv_percent",
         "gaba_cr_mean", "gaba_cr_std", "gaba_cr_cv_percent",
+        "gaba_cr_median", "gaba_cr_robust_cv_percent", "n_fits", "gaba_cr_all_median",
     ]
     repro_csv = output / "biggaba_reproducibility.csv"
     with repro_csv.open("w", newline="") as handle:
@@ -1728,18 +1749,8 @@ BIGGABA_MATCH_MIN_N = 8
 
 
 def _relative_qc(gaba_sd: float, gaba_cr: float) -> bool:
-    """Scale-invariant QC for the reference comparison (no absolute cr_off gate).
-
-    GABA+/Cr is independent of the absolute water scaling, so agreement with the
-    published *relative* values is judged on fit confidence (CRLB) and a plausible
-    GABA+/Cr only - this lets vendors whose absolute water scale is still being
-    calibrated (Philips/GE) contribute their scale-invariant GABA+/Cr.
-    """
-    return (
-        gaba_sd <= GABA_SD_CEILING
-        and not math.isnan(gaba_cr)
-        and GABA_CR_MIN <= gaba_cr <= GABA_CR_MAX
-    )
+    """QC for the reference comparison, the same as for the subjects."""
+    return _qc(gaba_sd, gaba_cr)[0]
 
 
 def biggaba_reference_match(subject_rows: list[dict]) -> dict:
@@ -1814,8 +1825,15 @@ def biggaba_reference_match(subject_rows: list[dict]) -> dict:
         "max_normalised_mae": n_max_mae,
         "n_vendors_scored": len(scored_rows),
         "n_vendors_pass": sum(1 for r in scored_rows if r["pass"]),
-        "overall_pass": bool(scored_rows) and all(r["pass"] for r in scored_rows),
+        # One vendor sets its own calibration factor and would always match.
+        "overall_pass": all(r["pass"] for r in scored_rows) if len(scored_rows) > 1 else None,
     }
+
+
+def reference_verdict(report: dict) -> str:
+    """Verdict in words; fewer than two vendors cannot be tested after the calibration."""
+    passed = report.get("overall_pass")
+    return "not testable" if passed is None else ("PASS" if passed else "FAIL")
 
 
 def _write_biggaba_reference_report(path: Path, report: dict) -> None:
@@ -1838,9 +1856,9 @@ def _write_biggaba_reference_report(path: Path, report: dict) -> None:
         f"- **Max-normalised MAE (calibrated GABA+/Cr vs published vendor means): "
         f"{report['max_normalised_mae']:.3f}**",
         f"- Vendors matching: {report['n_vendors_pass']}/{report['n_vendors_scored']} scored  .  "
-        f"**overall: {'PASS' if report['overall_pass'] else 'FAIL'}**",
+        f"**overall: {reference_verdict(report)}**",
         "",
-        f"QC (relative): CRLB <= {GABA_SD_CEILING} %SD and {GABA_CR_MIN} <= GABA+/Cr <= {GABA_CR_MAX}. "
+        f"QC: CRLB <= {GABA_SD_CEILING} %SD, with no limit on the value of GABA+/Cr. "
         f"A vendor is *scored* only with >= {BIGGABA_MATCH_MIN_N} QC-passing subjects; after "
         f"calibration it *matches* within +/-{BIGGABA_MATCH_TOLERANCE_SD:g} published SD.",
         "",
@@ -1900,15 +1918,15 @@ def _write_biggaba_markdown(
         "are available (Gasparovic/Osprey; uncalibrated pure-WM WCONC otherwise). "
         "GABA+/Cr divides it by total creatine from the co-registered edit-off fit. "
         "Statistics pool the **QC-passing** subjects per group (Big GABA reports after "
-        f"excluding failed fits): CRLB <= {GABA_SD_CEILING} %SD, {GABA_CR_MIN} <= GABA+/Cr <= "
-        f"{GABA_CR_MAX}, {CR_OFF_MIN:g} <= edit-off Cr <= {CR_OFF_MAX:g}.",
+        f"excluding failed fits): CRLB <= {GABA_SD_CEILING} %SD. The fitted values are not limited. "
+        "The robust CV is 1.4826 MAD over the median. The last column has the median over all fits, whatever their CRLB.",
         "",
         f"Subjects: {n}, QC-pass {passed}/{n}. Exclusions - {reason_str}.",
         "",
         "## Per vendor / site (QC-passing GABA+ mean +/- std, CV%)",
         "",
-        "| Grouping | Group | Vendor | n | QC-pass | GABA+/water mean+/-std (CV%) | GABA+/Cr mean+/-std (CV%) |",
-        "| --- | --- | --- | --- | --- | --- | --- |",
+        "| Grouping | Group | Vendor | n | QC-pass | GABA+/water mean+/-std (CV%) | GABA+/Cr mean+/-std (CV%) | GABA+/Cr median (robust CV%) | all fits: GABA+/Cr median (n) |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for r in repro_rows:
         def cell(mean, std, cv):
@@ -1919,7 +1937,8 @@ def _write_biggaba_markdown(
             f"| {r['grouping']} | {r['group']} | {r['vendor']} | {r['n_subjects']} | "
             f"{r['n_qc_pass']}/{r['n_subjects']} | "
             f"{cell(r['gaba_water_mean'], r['gaba_water_std'], r['gaba_water_cv_percent'])} | "
-            f"{cell(r['gaba_cr_mean'], r['gaba_cr_std'], r['gaba_cr_cv_percent'])} |"
+            f"{cell(r['gaba_cr_mean'], r['gaba_cr_std'], r['gaba_cr_cv_percent'])} | "
+            f"{r['gaba_cr_median']:.3g} ({r['gaba_cr_robust_cv_percent']:.0f}%) | {r['gaba_cr_all_median']:.3g} ({r['n_fits']}) |"
         )
 
     if metabolite_rows:
@@ -1959,12 +1978,11 @@ def _write_biggaba_markdown(
             "",
             "## Per-vendor absolute water calibration",
             "",
-            "The raw water-scaled edit-off Cr carries a per-vendor amplitude offset from the vendor "
-            "water-reference conventions (Philips ~40x, GE/Siemens ~2x high). The short-TE **PRESS** "
-            f"acquisition reaches the physiological tissue tCr (~{ACCEPTED_TISSUE_TCR:g} mM) directly, "
-            "confirming that is the correct scale, so each vendor's absolute scale is anchored to it "
-            "(creatine-referenced): **factor = accepted tCr / median(cr_off)**, applied to GABA+/water "
-            "-> `gaba_water_cal` (mM). GABA+/Cr and the CVs are scale-invariant and unaffected.",
+            "The water-scaled edit-off Cr differs between vendors. Each vendor's scale is therefore set so "
+            f"that its median Cr, corrected for the relaxation of creatine, is {ACCEPTED_TISSUE_TCR:g} mM: "
+            "**factor = accepted tCr / median(cr_off)**, applied to GABA+/water -> `gaba_water_cal` (mM). "
+            "These values are referenced to creatine and say nothing about the water scale itself. GABA+/Cr "
+            "is the ratio of the signals, without relaxation correction.",
             "",
             "| Vendor | n | median cr_off | factor | calibrated GABA+/water (median, mM) |",
             "| --- | --- | --- | --- | --- |",
@@ -1972,10 +1990,7 @@ def _write_biggaba_markdown(
         cal_med: dict[str, list[float]] = {}
         for r in subject_rows:
             gw = r.get("gaba_water_cal")
-            gsd, gcr = r.get("gaba_sd_percent"), r.get("gaba_cr")
-            rel_ok = (gsd is not None and gcr is not None and gsd <= GABA_SD_CEILING
-                      and not math.isnan(gcr) and GABA_CR_MIN <= gcr <= GABA_CR_MAX)
-            if rel_ok and isinstance(gw, (int, float)) and gw == gw:
+            if r["qc_pass"] and isinstance(gw, (int, float)) and gw == gw:
                 cal_med.setdefault(r["vendor"], []).append(gw)
         for vendor, meta in sorted(water_cal.items()):
             med = f"{float(np.median(cal_med[vendor])):.2f}" if cal_med.get(vendor) else "-"

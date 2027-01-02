@@ -1,5 +1,6 @@
 {
   "archive_raw_fidelity_csv": "results/quant_benchmark_megapress/archive_raw_fidelity_summary.csv",
+  "arm_comparison_common_spectra_csv": "results/quant_benchmark_megapress/arm_comparison_common_spectra.csv",
   "arms": [
     {
       "arm_id": "archived-raw",
@@ -34,14 +35,14 @@
       "csv": "results/quant_benchmark_megapress/variants/dicom-dicom-realign-full.csv",
       "input_source": "dicom",
       "preprocess_profile": "dicom-realign-full",
-      "spectra_rows": 475
+      "spectra_rows": 476
     },
     {
       "arm_id": "scanner-none",
       "csv": "results/quant_benchmark_megapress/variants/scanner-none.csv",
       "input_source": "scanner_dat",
       "preprocess_profile": "none",
-      "spectra_rows": 453
+      "spectra_rows": 454
     },
     {
       "arm_id": "scanner-dat-b0-correct",
@@ -55,7 +56,7 @@
       "csv": "results/quant_benchmark_megapress/variants/scanner-dat-realign-full.csv",
       "input_source": "scanner_dat",
       "preprocess_profile": "dat-realign-full",
-      "spectra_rows": 453
+      "spectra_rows": 454
     },
     {
       "arm_id": "scanner-dat-off-reference",

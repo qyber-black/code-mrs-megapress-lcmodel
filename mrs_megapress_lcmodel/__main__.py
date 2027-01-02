@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .archive import archive_inputs_available, prepare_archive_jobs
 from .benchmark_matrix import benchmark_arms, benchmark_dat_arms, benchmark_quant_grid_arms, compare_archive_raw_matrix, compare_ground_truth_matrix, export_benchmark_results, run_benchmark_matrix
-from .biggaba import collect_biggaba_results, collect_press_results, prepare_biggaba_jobs
+from .biggaba import collect_biggaba_results, collect_press_results, prepare_biggaba_jobs, reference_verdict
 from .collect import collect_tables
 from .compare import (
     compare_archive,
@@ -105,7 +105,7 @@ def main() -> None:
     p_dicom.add_argument("--output", type=Path, required=True)
     p_dicom.add_argument("--variant", choices=["off", "diff", "both"], default="both")
     p_dicom.add_argument("--control-profile", choices=CONTROL_PROFILES, default="megapress-archive-refined")
-    p_dicom.add_argument("--preprocess", choices=DICOM_PREPROCESS_PROFILES, default="none")
+    p_dicom.add_argument("--preprocess", choices=(*DICOM_PREPROCESS_PROFILES, "auto"), default="none")
     p_dicom.add_argument("--key", default="210387309")
     p_dicom.add_argument("--limit-series", type=int, default=0)
     p_dicom.add_argument("--limit-spectra", type=int, default=0)
@@ -121,7 +121,7 @@ def main() -> None:
     p_scanner_raw.add_argument("--control-profile", choices=CONTROL_PROFILES, default="megapress-archive-refined")
     p_scanner_raw.add_argument("--key", default="210387309")
     p_scanner_raw.add_argument("--coil-combine", choices=["water", "svd"], default="water")
-    p_scanner_raw.add_argument("--preprocess", choices=PREPROCESS_PROFILES, default="none")
+    p_scanner_raw.add_argument("--preprocess", choices=(*PREPROCESS_PROFILES, "auto"), default="none")
     p_scanner_raw.add_argument("--reconstruction-profile", choices=SCANNER_RECONSTRUCTION_PROFILES, default="water-combine")
     p_scanner_raw.add_argument("--raw-transform", choices=RAW_TRANSFORMS, default="conjugate")
     p_scanner_raw.add_argument(
@@ -654,7 +654,7 @@ def main() -> None:
         print(f"Big GABA vs published (GABA+/Cr, scale-invariant): calibration x{cal:.3f}  "
               f"max-normalised MAE = {mae:.3f}  "
               f"vendors {report['n_vendors_pass']}/{report['n_vendors_scored']} scored  "
-              f"overall {'PASS' if report['overall_pass'] else 'FAIL'}")
+              f"overall {reference_verdict(report)}")
         for r in report["rows"]:
             cal_mean = "n/a" if r["our_cal_mean"] != r["our_cal_mean"] else f"{r['our_cal_mean']:.3f}"
             tag = "match" if r["pass"] else ("MISS" if r["scored"] else f"n<{8}")
@@ -697,7 +697,7 @@ def main() -> None:
                   f"x{float(rep['calibration_factor']):.3f}, max-normalised MAE = "
                   f"{float(rep['max_normalised_mae']):.3f}, vendors "
                   f"{rep['n_vendors_pass']}/{rep['n_vendors_scored']} match, "
-                  f"overall {'PASS' if rep['overall_pass'] else 'FAIL'} "
+                  f"overall {reference_verdict(rep)} "
                   f"(see biggaba_reference_match.md)")
         return
 

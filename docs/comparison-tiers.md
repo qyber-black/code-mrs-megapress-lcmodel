@@ -1,7 +1,7 @@
 # Comparison Tiers and Ground-Truth Evaluation
 
 This document defines LCModel input pipelines and how to compare them fairly.
-**Benchmark `concentrations.json` is the ground truth** for quantification accuracy.
+**Benchmark `info.json` `concentrations` is the ground truth** for quantification accuracy.
 Preserved archive RAW files are one input arm for LCModel, not a reference truth.
 
 For a full cross-source/preprocess comparison against known concentrations, use
@@ -81,7 +81,7 @@ Outputs under `runs/<run-id>/tri-source-parity/`:
 **Interpretation:** archived RAW may include a historical lineshape adjustment that this pipeline
 does not replicate. A large `dicom_vs_archive` or `dat_vs_archive` gap on OFF with good
 `dat_vs_dicom` is often archive-processing divergence, not a Twix bug. **Quantification MAE**
-vs `concentrations.json` is the primary config-selection criterion; archive gates are diagnostic.
+vs `info.json` `concentrations` is the primary config-selection criterion; archive gates are diagnostic.
 
 For a full benchmark matrix, prefer the matrix-level archive RAW summary:
 
@@ -139,11 +139,12 @@ they are only preprocessing/reconstruction diagnostics.
 make diagnose-scanner-edit-states RUN_ID=<run-id>
 ```
 
-Confirm `OFF=Ide 1`, `ON=Ide 0` wins on representative samples.
+Confirm the states on representative samples: `Ide` 1 is off and 0 is on for the WIP sequence, `Eco` 0
+is off and 1 is on for `eja_svs_mpress`. NAA is strong with editing off.
 
 ### Gate 3 - LCModel run quality
 
-- 288/288 `out.table` files (144 spectra x OFF + DIFF)
+- an `out.table` for each job of `processing_manifest.csv`
 - No fatal LCModel rows
 - Inspect median GABA `%SD` - high OFF uncertainty indicates poor RAW/convergence
 

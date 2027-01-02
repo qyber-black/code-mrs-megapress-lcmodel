@@ -1,6 +1,6 @@
 # Benchmark matrix results - `quant_benchmark_megapress`
 
-Generated 2026-07-15 06:18 UTC from [`results/quant_benchmark_megapress/`](../results/quant_benchmark_megapress/).
+Generated 2027-01-01 23:58 UTC from [`results/quant_benchmark_megapress/`](../results/quant_benchmark_megapress/).
 
 ## Run metadata
 
@@ -12,53 +12,53 @@ Generated 2026-07-15 06:18 UTC from [`results/quant_benchmark_megapress/`](../re
 
 Errors are **max-normalised mean absolute errors** per spectrum. Lower is better.
 
-Per-spectrum errors include only metabolites with defined values in `concentrations.json`; undefined metabolites are left blank (unlike the legacy `ground-truth-comparison/` tables in `runs/`, which treat missing truth as zero).
+Per-spectrum errors include only metabolites with defined values in `concentrations` of `info.json`; undefined metabolites are left blank (unlike the legacy `ground-truth-comparison/` tables in `runs/`, which treat missing truth as zero).
 
 ## Key findings
 
 - **Best archive-RAW fidelity (OFF):** `dicom-none` (residual 0.7208, correlation 0.6089, 116 matched spectra).
-- **Best archive-RAW fidelity (DIFF):** `dicom-none` (residual 0.2865, correlation 0.9285, 116 matched spectra).
+- **Best archive-RAW fidelity (DIFF):** `dicom-none` (residual 0.1188, correlation 0.9808, 116 matched spectra).
 - **Best overall:** `archived-raw` off (MAE 0.1440, 126 matched spectra).
-- **DICOM OFF arms cluster tightly** around MAE 0.1732-0.1738; DICOM preprocessing barely moves LCModel accuracy on OFF.
-- **DICOM DIFF arms** span MAE 0.1689-0.1726 (spread 0.0037). `dicom-on-to-off-align` is marginally best.
-- **Scanner `.dat` OFF is the main failure mode:** `scanner-dat-pair-diff` OFF MAE 0.3571 vs DIFF 0.3315 (gap ~= 0.03).
-- **WS-heavy phantom series drive scanner OFF errors** (`E6`, `E14`, `E11`, `E7`): `scanner-none` OFF is 1.8x worse than `dicom-none` on `E6` (0.3484 vs 0.1916). Phantom series E1-E4 are much closer across arms.
-- **`archived-raw` matches only 126 spectra** with benchmark truth labels (vs 230 for DICOM/scanner arms). Use archive RAW as the spectral-fidelity reference where it exists, and benchmark `info.json` `concentrations` as the concentration ground truth.
+- **DICOM OFF arms cluster tightly** around MAE 0.1685-0.1691; DICOM preprocessing barely moves LCModel accuracy on OFF.
+- **DICOM DIFF arms** span MAE 0.1626-0.1652 (spread 0.0026). `dicom-on-to-off-align` is marginally best.
+- **Scanner `.dat` OFF is the main failure mode:** `scanner-dat-off-reference` OFF MAE 0.1726 vs DIFF 0.1712 (gap ~= 0.00).
+- **WS-heavy phantom series drive scanner OFF errors** (`E11`, `E14`, `E7`, `E6`): `scanner-none` OFF is 1.1x worse than `dicom-none` on `E11` (0.1682 vs 0.1596). Phantom series E1-E4 are much closer across arms.
+- **`archived-raw` matches only 126 spectra** with benchmark truth labels (vs 234 for DICOM/scanner arms). Use archive RAW as the spectral-fidelity reference where it exists, and benchmark `info.json` `concentrations` as the concentration ground truth.
 
 ## Overall ranking (arm x variant)
 
 | Rank | Arm | Variant | Overall MAE | Matched spectra |
 | ---: | --- | --- | ---: | ---: |
 | 1 | `archived-raw` | off | 0.1440 | 126 |
-| 2 | `archived-raw` | diff | 0.1668 | 126 |
-| 3 | `dicom-none` | diff | 0.1689 | 230 |
-| 4 | `dicom-on-to-off-align` | diff | 0.1699 | 230 |
-| 5 | `scanner-none` | diff | 0.1723 | 225 |
-| 6 | `dicom-b0-correct` | diff | 0.1726 | 230 |
-| 7 | `dicom-b0-correct` | off | 0.1732 | 230 |
-| 8 | `dicom-on-to-off-align` | off | 0.1738 | 230 |
-| 9 | `dicom-none` | off | 0.1738 | 230 |
-| 10 | `scanner-dat-b0-correct` | diff | 0.1763 | 225 |
-| 11 | `dicom-dicom-realign-full` | off | 0.1796 | 230 |
-| 12 | `scanner-none` | off | 0.1805 | 224 |
-| 13 | `scanner-dat-realign-full` | off | 0.1845 | 224 |
-| 14 | `scanner-dat-off-reference` | diff | 0.2407 | 225 |
-| 15 | `scanner-dat-realign-full` | diff | 0.2485 | 225 |
-| 16 | `dicom-dicom-realign-full` | diff | 0.2791 | 229 |
-| 17 | `scanner-dat-pair-diff` | diff | 0.3315 | 225 |
-| 18 | `scanner-dat-off-reference` | off | 0.3489 | 225 |
-| 19 | `scanner-dat-b0-correct` | off | 0.3530 | 225 |
-| 20 | `scanner-dat-pair-diff` | off | 0.3571 | 225 |
+| 2 | `dicom-on-to-off-align` | diff | 0.1626 | 234 |
+| 3 | `dicom-dicom-realign-full` | diff | 0.1642 | 234 |
+| 4 | `dicom-b0-correct` | diff | 0.1652 | 234 |
+| 5 | `dicom-none` | diff | 0.1652 | 234 |
+| 6 | `archived-raw` | diff | 0.1668 | 126 |
+| 7 | `scanner-dat-b0-correct` | diff | 0.1679 | 225 |
+| 8 | `scanner-none` | diff | 0.1681 | 225 |
+| 9 | `dicom-b0-correct` | off | 0.1685 | 234 |
+| 10 | `dicom-none` | off | 0.1685 | 234 |
+| 11 | `scanner-none` | off | 0.1691 | 225 |
+| 12 | `dicom-on-to-off-align` | off | 0.1691 | 234 |
+| 13 | `dicom-dicom-realign-full` | off | 0.1693 | 234 |
+| 14 | `scanner-dat-b0-correct` | off | 0.1694 | 225 |
+| 15 | `scanner-dat-off-reference` | diff | 0.1712 | 225 |
+| 16 | `scanner-dat-pair-diff` | off | 0.1719 | 225 |
+| 17 | `scanner-dat-realign-full` | diff | 0.1722 | 225 |
+| 18 | `scanner-dat-off-reference` | off | 0.1726 | 225 |
+| 19 | `scanner-dat-realign-full` | off | 0.1726 | 225 |
+| 20 | `scanner-dat-pair-diff` | diff | 0.1979 | 225 |
 
 ## Per-metabolite highlights
 
 | Metabolite | Best arm | Best MAE | Worst arm | Worst MAE |
 | --- | --- | ---: | --- | ---: |
-| Cr | `archived-raw` | 0.0912 | `scanner-dat-pair-diff` | 0.3099 |
-| GABA | `dicom-none` | 0.1825 | `scanner-dat-pair-diff` | 0.3929 |
-| Gln | `archived-raw` | 0.0946 | `scanner-dat-pair-diff` | 0.2786 |
-| Glu | `archived-raw` | 0.3687 | `scanner-dat-pair-diff` | 0.6830 |
-| NAA | `archived-raw` | 0.0028 | `scanner-dat-pair-diff` | 0.5423 |
+| Cr | `archived-raw` | 0.0912 | `dicom-on-to-off-align` | 0.1264 |
+| GABA | `dicom-on-to-off-align` | 0.1760 | `scanner-dat-pair-diff` | 0.2638 |
+| Gln | `archived-raw` | 0.0946 | `scanner-dat-pair-diff` | 0.1628 |
+| Glu | `archived-raw` | 0.3687 | `scanner-dat-pair-diff` | 0.4561 |
+| NAA | `archived-raw` | 0.0028 | `dicom-dicom-realign-full` | 0.0719 |
 
 ## Per-series error drivers
 
@@ -68,177 +68,177 @@ Highest overall MAE arms per benchmark series (top 3 per series):
 
 | Arm | Variant | Preprocess | Series MAE |
 | --- | --- | --- | ---: |
-| `dicom-dicom-realign-full` | diff | `dicom-realign-full` | 0.1081 |
-| `scanner-dat-realign-full` | diff | `dat-realign-full` | 0.0796 |
-| `scanner-dat-off-reference` | diff | `dat-off-reference` | 0.0795 |
+| `archived-raw` | diff | `archived` | 0.0657 |
+| `scanner-dat-pair-diff` | diff | `dat-pair-diff` | 0.0472 |
+| `scanner-none` | diff | `none` | 0.0455 |
 
 ### E10
 
 | Arm | Variant | Preprocess | Series MAE |
 | --- | --- | --- | ---: |
-| `scanner-dat-pair-diff` | off | `dat-pair-diff` | 0.6151 |
-| `scanner-dat-b0-correct` | off | `dat-b0-correct` | 0.5299 |
-| `scanner-dat-realign-full` | off | `dat-realign-full` | 0.5086 |
+| `scanner-dat-pair-diff` | off | `dat-pair-diff` | 0.5092 |
+| `scanner-dat-off-reference` | off | `dat-off-reference` | 0.5092 |
+| `scanner-dat-realign-full` | off | `dat-realign-full` | 0.5092 |
 
 ### E11
 
 | Arm | Variant | Preprocess | Series MAE |
 | --- | --- | --- | ---: |
-| `scanner-dat-off-reference` | off | `dat-off-reference` | 0.5274 |
-| `scanner-dat-b0-correct` | off | `dat-b0-correct` | 0.5181 |
-| `scanner-dat-pair-diff` | off | `dat-pair-diff` | 0.4753 |
+| `dicom-b0-correct` | diff | `b0-correct` | 0.2154 |
+| `dicom-none` | diff | `none` | 0.2154 |
+| `dicom-on-to-off-align` | diff | `on-to-off-align` | 0.2122 |
 
 ### E12a
 
 | Arm | Variant | Preprocess | Series MAE |
 | --- | --- | --- | ---: |
-| `dicom-dicom-realign-full` | off | `dicom-realign-full` | 0.3392 |
-| `dicom-dicom-realign-full` | diff | `dicom-realign-full` | 0.3265 |
-| `dicom-b0-correct` | off | `b0-correct` | 0.2617 |
+| `dicom-dicom-realign-full` | off | `dicom-realign-full` | 0.2203 |
+| `dicom-b0-correct` | off | `b0-correct` | 0.1773 |
+| `dicom-none` | off | `none` | 0.1773 |
 
 ### E12b
 
 | Arm | Variant | Preprocess | Series MAE |
 | --- | --- | --- | ---: |
-| `dicom-dicom-realign-full` | diff | `dicom-realign-full` | 0.4585 |
-| `scanner-dat-pair-diff` | diff | `dat-pair-diff` | 0.4250 |
-| `scanner-dat-off-reference` | diff | `dat-off-reference` | 0.4240 |
+| `dicom-on-to-off-align` | off | `on-to-off-align` | 0.2066 |
+| `dicom-dicom-realign-full` | off | `dicom-realign-full` | 0.1964 |
+| `dicom-b0-correct` | off | `b0-correct` | 0.1947 |
 
 ### E13
 
 | Arm | Variant | Preprocess | Series MAE |
 | --- | --- | --- | ---: |
-| `scanner-dat-b0-correct` | off | `dat-b0-correct` | 0.5088 |
-| `scanner-dat-pair-diff` | off | `dat-pair-diff` | 0.4727 |
-| `scanner-dat-off-reference` | off | `dat-off-reference` | 0.4644 |
+| `scanner-dat-pair-diff` | diff | `dat-pair-diff` | 0.2606 |
+| `dicom-dicom-realign-full` | diff | `dicom-realign-full` | 0.2354 |
+| `dicom-b0-correct` | diff | `b0-correct` | 0.2349 |
 
 ### E14
 
 | Arm | Variant | Preprocess | Series MAE |
 | --- | --- | --- | ---: |
-| `scanner-dat-pair-diff` | off | `dat-pair-diff` | 0.5226 |
-| `scanner-dat-off-reference` | off | `dat-off-reference` | 0.5222 |
-| `scanner-dat-b0-correct` | off | `dat-b0-correct` | 0.5165 |
+| `scanner-dat-pair-diff` | diff | `dat-pair-diff` | 0.1555 |
+| `dicom-on-to-off-align` | diff | `on-to-off-align` | 0.1507 |
+| `scanner-none` | diff | `none` | 0.1473 |
 
 ### E15
 
 | Arm | Variant | Preprocess | Series MAE |
 | --- | --- | --- | ---: |
-| `scanner-dat-pair-diff` | diff | `dat-pair-diff` | 0.4217 |
-| `scanner-dat-b0-correct` | off | `dat-b0-correct` | 0.4205 |
-| `scanner-dat-off-reference` | off | `dat-off-reference` | 0.4145 |
+| `scanner-dat-pair-diff` | diff | `dat-pair-diff` | 0.2875 |
+| `dicom-dicom-realign-full` | diff | `dicom-realign-full` | 0.2516 |
+| `dicom-on-to-off-align` | diff | `on-to-off-align` | 0.2474 |
 
 ### E16
 
 | Arm | Variant | Preprocess | Series MAE |
 | --- | --- | --- | ---: |
-| `scanner-dat-pair-diff` | off | `dat-pair-diff` | 0.5752 |
-| `scanner-dat-b0-correct` | off | `dat-b0-correct` | 0.5750 |
-| `scanner-dat-off-reference` | off | `dat-off-reference` | 0.5732 |
+| `scanner-dat-pair-diff` | diff | `dat-pair-diff` | 0.2448 |
+| `scanner-none` | diff | `none` | 0.1980 |
+| `scanner-dat-off-reference` | diff | `dat-off-reference` | 0.1962 |
 
 ### E2
 
 | Arm | Variant | Preprocess | Series MAE |
 | --- | --- | --- | ---: |
-| `dicom-dicom-realign-full` | diff | `dicom-realign-full` | 0.1459 |
-| `scanner-dat-pair-diff` | diff | `dat-pair-diff` | 0.1269 |
 | `archived-raw` | diff | `archived` | 0.1181 |
+| `scanner-none` | off | `none` | 0.1078 |
+| `scanner-dat-b0-correct` | off | `dat-b0-correct` | 0.1073 |
 
 ### E3
 
 | Arm | Variant | Preprocess | Series MAE |
 | --- | --- | --- | ---: |
-| `scanner-dat-pair-diff` | diff | `dat-pair-diff` | 0.2705 |
-| `dicom-dicom-realign-full` | diff | `dicom-realign-full` | 0.2462 |
-| `scanner-dat-realign-full` | diff | `dat-realign-full` | 0.2279 |
+| `scanner-dat-pair-diff` | diff | `dat-pair-diff` | 0.1849 |
+| `archived-raw` | diff | `archived` | 0.1735 |
+| `scanner-dat-realign-full` | diff | `dat-realign-full` | 0.1683 |
 
 ### E4a
 
 | Arm | Variant | Preprocess | Series MAE |
 | --- | --- | --- | ---: |
-| `scanner-dat-pair-diff` | diff | `dat-pair-diff` | 0.2548 |
-| `dicom-dicom-realign-full` | diff | `dicom-realign-full` | 0.2480 |
-| `scanner-dat-off-reference` | diff | `dat-off-reference` | 0.2361 |
+| `scanner-dat-pair-diff` | diff | `dat-pair-diff` | 0.2103 |
+| `archived-raw` | diff | `archived` | 0.1684 |
+| `scanner-dat-realign-full` | diff | `dat-realign-full` | 0.1564 |
 
 ### E4b
 
 | Arm | Variant | Preprocess | Series MAE |
 | --- | --- | --- | ---: |
-| `dicom-dicom-realign-full` | diff | `dicom-realign-full` | 0.2789 |
-| `scanner-dat-pair-diff` | diff | `dat-pair-diff` | 0.2695 |
-| `scanner-dat-realign-full` | diff | `dat-realign-full` | 0.2405 |
+| `scanner-dat-pair-diff` | diff | `dat-pair-diff` | 0.2220 |
+| `archived-raw` | diff | `archived` | 0.1833 |
+| `dicom-b0-correct` | diff | `b0-correct` | 0.1644 |
 
 ### E4c
 
 | Arm | Variant | Preprocess | Series MAE |
 | --- | --- | --- | ---: |
-| `scanner-dat-realign-full` | diff | `dat-realign-full` | 0.2403 |
-| `scanner-dat-off-reference` | diff | `dat-off-reference` | 0.2371 |
-| `scanner-dat-pair-diff` | diff | `dat-pair-diff` | 0.2259 |
+| `scanner-dat-pair-diff` | diff | `dat-pair-diff` | 0.2108 |
+| `scanner-dat-off-reference` | off | `dat-off-reference` | 0.1836 |
+| `scanner-dat-realign-full` | off | `dat-realign-full` | 0.1836 |
 
 ### E4d
 
 | Arm | Variant | Preprocess | Series MAE |
 | --- | --- | --- | ---: |
-| `scanner-dat-realign-full` | diff | `dat-realign-full` | 0.2195 |
-| `scanner-dat-off-reference` | diff | `dat-off-reference` | 0.2184 |
-| `dicom-dicom-realign-full` | diff | `dicom-realign-full` | 0.2025 |
+| `scanner-dat-pair-diff` | diff | `dat-pair-diff` | 0.1938 |
+| `archived-raw` | diff | `archived` | 0.1794 |
+| `scanner-dat-pair-diff` | off | `dat-pair-diff` | 0.1444 |
 
 ### E5a
 
 | Arm | Variant | Preprocess | Series MAE |
 | --- | --- | --- | ---: |
-| `scanner-dat-pair-diff` | diff | `dat-pair-diff` | 0.3326 |
-| `scanner-dat-off-reference` | diff | `dat-off-reference` | 0.2396 |
-| `scanner-dat-realign-full` | diff | `dat-realign-full` | 0.2395 |
+| `scanner-dat-pair-diff` | off | `dat-pair-diff` | 0.1866 |
+| `scanner-dat-off-reference` | off | `dat-off-reference` | 0.1865 |
+| `scanner-dat-realign-full` | off | `dat-realign-full` | 0.1865 |
 
 ### E5b
 
 | Arm | Variant | Preprocess | Series MAE |
 | --- | --- | --- | ---: |
-| `scanner-dat-pair-diff` | diff | `dat-pair-diff` | 0.3103 |
-| `dicom-dicom-realign-full` | diff | `dicom-realign-full` | 0.2768 |
-| `scanner-dat-off-reference` | diff | `dat-off-reference` | 0.2246 |
+| `scanner-dat-pair-diff` | off | `dat-pair-diff` | 0.1853 |
+| `scanner-dat-off-reference` | off | `dat-off-reference` | 0.1853 |
+| `scanner-dat-realign-full` | off | `dat-realign-full` | 0.1853 |
 
 ### E6
 
 | Arm | Variant | Preprocess | Series MAE |
 | --- | --- | --- | ---: |
-| `scanner-dat-pair-diff` | diff | `dat-pair-diff` | 0.5867 |
-| `scanner-dat-b0-correct` | off | `dat-b0-correct` | 0.5351 |
-| `scanner-dat-pair-diff` | off | `dat-pair-diff` | 0.5336 |
+| `archived-raw` | diff | `archived` | 0.2085 |
+| `archived-raw` | off | `archived` | 0.1932 |
+| `scanner-none` | off | `none` | 0.1929 |
 
 ### E7
 
 | Arm | Variant | Preprocess | Series MAE |
 | --- | --- | --- | ---: |
-| `scanner-dat-b0-correct` | off | `dat-b0-correct` | 0.6367 |
-| `scanner-dat-off-reference` | off | `dat-off-reference` | 0.6040 |
-| `scanner-dat-pair-diff` | off | `dat-pair-diff` | 0.5790 |
+| `archived-raw` | diff | `archived` | 0.3023 |
+| `scanner-dat-realign-full` | diff | `dat-realign-full` | 0.2889 |
+| `scanner-dat-off-reference` | diff | `dat-off-reference` | 0.2885 |
 
 ### E8
 
 | Arm | Variant | Preprocess | Series MAE |
 | --- | --- | --- | ---: |
-| `scanner-dat-off-reference` | off | `dat-off-reference` | 0.5652 |
-| `scanner-dat-pair-diff` | off | `dat-pair-diff` | 0.5525 |
-| `scanner-dat-b0-correct` | off | `dat-b0-correct` | 0.5117 |
+| `archived-raw` | diff | `archived` | 0.1711 |
+| `scanner-dat-pair-diff` | diff | `dat-pair-diff` | 0.1618 |
+| `dicom-b0-correct` | diff | `b0-correct` | 0.1588 |
 
 ### E9a
 
 | Arm | Variant | Preprocess | Series MAE |
 | --- | --- | --- | ---: |
-| `scanner-dat-off-reference` | off | `dat-off-reference` | 0.5009 |
-| `scanner-dat-b0-correct` | off | `dat-b0-correct` | 0.4808 |
-| `scanner-dat-pair-diff` | off | `dat-pair-diff` | 0.4668 |
+| `scanner-dat-pair-diff` | diff | `dat-pair-diff` | 0.2059 |
+| `scanner-none` | off | `none` | 0.2002 |
+| `scanner-dat-b0-correct` | off | `dat-b0-correct` | 0.1995 |
 
 ### E9b
 
 | Arm | Variant | Preprocess | Series MAE |
 | --- | --- | --- | ---: |
-| `scanner-dat-b0-correct` | off | `dat-b0-correct` | 0.5637 |
-| `scanner-dat-pair-diff` | off | `dat-pair-diff` | 0.5465 |
-| `scanner-dat-off-reference` | off | `dat-off-reference` | 0.4944 |
+| `scanner-dat-pair-diff` | diff | `dat-pair-diff` | 0.2568 |
+| `scanner-dat-realign-full` | diff | `dat-realign-full` | 0.2370 |
+| `dicom-dicom-realign-full` | diff | `dicom-realign-full` | 0.2369 |
 
 ## Per-metabolite scanner_dat vs DICOM gaps (DIFF)
 
@@ -265,7 +265,7 @@ Using `scanner_dat`/`dat-b0-correct` vs `dicom`/`b0-correct` where available.
 | Metabolite | scanner_dat MAE | dicom MAE | Gap (scanner - dicom) |
 | --- | ---: | ---: | ---: |
 | NAA | 0.0000 | 0.0000 | +0.0000 |
-| Glu | 0.5243 | 0.5347 | -0.0104 |
+| Glu | 0.5242 | 0.5347 | -0.0105 |
 | Gln | 0.0952 | 0.1128 | -0.0176 |
 | GABA | 0.1990 | 0.2177 | -0.0187 |
 
@@ -273,19 +273,19 @@ Using `scanner_dat`/`dat-b0-correct` vs `dicom`/`b0-correct` where available.
 
 | Metabolite | scanner_dat MAE | dicom MAE | Gap (scanner - dicom) |
 | --- | ---: | ---: | ---: |
-| GABA | 0.0313 | 0.0153 | +0.0159 |
-| NAA | 0.0000 | 0.1566 | -0.1566 |
-| Gln | 0.0000 | 0.1827 | -0.1827 |
-| Glu | 0.0000 | 0.2844 | -0.2844 |
+| GABA | 0.0313 | 0.0146 | +0.0166 |
+| Gln | 0.0000 | 0.0277 | -0.0277 |
+| Glu | 0.0000 | 0.1269 | -0.1269 |
+| NAA | 0.0000 | 0.1461 | -0.1461 |
 
 ### E12b
 
 | Metabolite | scanner_dat MAE | dicom MAE | Gap (scanner - dicom) |
 | --- | ---: | ---: | ---: |
-| Glu | 0.2156 | 0.2160 | -0.0004 |
-| GABA | 0.1187 | 0.1194 | -0.0007 |
-| Gln | 0.1720 | 0.1757 | -0.0037 |
-| NAA | 0.2014 | 0.2114 | -0.0100 |
+| GABA | 0.0189 | 0.0179 | +0.0010 |
+| Glu | 0.1230 | 0.1234 | -0.0004 |
+| Gln | 0.0202 | 0.0235 | -0.0033 |
+| NAA | 0.1273 | 0.1373 | -0.0100 |
 
 ### E13
 
@@ -294,25 +294,25 @@ Using `scanner_dat`/`dat-b0-correct` vs `dicom`/`b0-correct` where available.
 | NAA | 0.0344 | 0.0344 | +0.0000 |
 | GABA | 0.2343 | 0.2498 | -0.0155 |
 | Gln | 0.1580 | 0.1802 | -0.0222 |
-| Glu | 0.4188 | 0.4754 | -0.0565 |
+| Glu | 0.4189 | 0.4754 | -0.0565 |
 
 ### E14
 
 | Metabolite | scanner_dat MAE | dicom MAE | Gap (scanner - dicom) |
 | --- | ---: | ---: | ---: |
-| Glu | 0.3083 | 0.2903 | +0.0180 |
-| GABA | 0.2074 | 0.2028 | +0.0046 |
+| Glu | 0.3085 | 0.2903 | +0.0181 |
+| GABA | 0.2075 | 0.2028 | +0.0047 |
 | NAA | 0.0000 | 0.0000 | +0.0000 |
-| Gln | 0.0684 | 0.0703 | -0.0018 |
+| Gln | 0.0683 | 0.0703 | -0.0019 |
 
 ### E15
 
 | Metabolite | scanner_dat MAE | dicom MAE | Gap (scanner - dicom) |
 | --- | ---: | ---: | ---: |
-| GABA | 0.0826 | 0.0580 | +0.0246 |
-| Gln | 0.1015 | 0.0942 | +0.0073 |
+| GABA | 0.0822 | 0.0580 | +0.0242 |
+| Gln | 0.1014 | 0.0942 | +0.0072 |
 | NAA | 0.0225 | 0.0225 | +0.0000 |
-| Glu | 0.7566 | 0.7951 | -0.0385 |
+| Glu | 0.7565 | 0.7951 | -0.0387 |
 
 ### E16
 
@@ -397,18 +397,18 @@ Using `scanner_dat`/`dat-b0-correct` vs `dicom`/`b0-correct` where available.
 
 | Metabolite | scanner_dat MAE | dicom MAE | Gap (scanner - dicom) |
 | --- | ---: | ---: | ---: |
-| GABA | 0.4100 | 0.2316 | +0.1784 |
-| Glu | 0.6009 | 0.4586 | +0.1423 |
-| Gln | 0.1158 | 0.0697 | +0.0461 |
+| Gln | 0.0708 | 0.0697 | +0.0011 |
 | NAA | 0.0000 | 0.0000 | +0.0000 |
+| Glu | 0.4519 | 0.4586 | -0.0067 |
+| GABA | 0.2245 | 0.2316 | -0.0071 |
 
 ### E7
 
 | Metabolite | scanner_dat MAE | dicom MAE | Gap (scanner - dicom) |
 | --- | ---: | ---: | ---: |
-| Gln | 0.1279 | 0.1167 | +0.0113 |
-| Glu | 0.6586 | 0.6494 | +0.0092 |
-| GABA | 0.3420 | 0.3342 | +0.0078 |
+| Gln | 0.1280 | 0.1167 | +0.0113 |
+| Glu | 0.6584 | 0.6494 | +0.0090 |
+| GABA | 0.3421 | 0.3342 | +0.0079 |
 | NAA | 0.0223 | 0.0223 | +0.0000 |
 
 ### E8
@@ -417,8 +417,8 @@ Using `scanner_dat`/`dat-b0-correct` vs `dicom`/`b0-correct` where available.
 | --- | ---: | ---: | ---: |
 | NAA | 0.0000 | 0.0000 | +0.0000 |
 | Gln | 0.1270 | 0.1320 | -0.0050 |
-| GABA | 0.1466 | 0.1523 | -0.0057 |
-| Glu | 0.3470 | 0.3529 | -0.0059 |
+| GABA | 0.1465 | 0.1523 | -0.0058 |
+| Glu | 0.3467 | 0.3529 | -0.0062 |
 
 ### E9a
 
@@ -434,7 +434,7 @@ Using `scanner_dat`/`dat-b0-correct` vs `dicom`/`b0-correct` where available.
 | Metabolite | scanner_dat MAE | dicom MAE | Gap (scanner - dicom) |
 | --- | ---: | ---: | ---: |
 | Glu | 0.4441 | 0.4418 | +0.0023 |
-| Gln | 0.2525 | 0.2514 | +0.0012 |
+| Gln | 0.2525 | 0.2514 | +0.0011 |
 | NAA | 0.0754 | 0.0754 | +0.0000 |
 | GABA | 0.1627 | 0.1691 | -0.0064 |
 

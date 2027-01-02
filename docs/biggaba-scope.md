@@ -88,7 +88,7 @@ order follows Osprey's MEGA pipeline (`local/osprey`, `OspreyProcess.m`), ported
    GABA consensus for edited spectra).
 7. **Aggregate + QC** (`collect_biggaba_results`): per-subject CSV with a QC verdict, and
    per-site/vendor reproducibility over **QC-passing** subjects (Big GABA reports after excluding
-   failures). QC: CRLB <= 20 %SD, 0.01 <= GABA+/Cr <= 0.4, 5 <= edit-off Cr <= 25.
+   failures). QC: CRLB <= 20 %SD. The values are not limited.
 
 **Findings.** The Osprey order fixed the cohort-wide OFF fit (edit-off Cr ~11.5 for every site,
 including the previously blown-up S6_MP); the water sub-spectrum alignment + stiff-baseline/full
@@ -104,7 +104,7 @@ normal water signal, though their `.dat` files match the official source) is rep
 subject's other-TE reference, and the water scaling uses that reference's echo time. See `runs/quant_biggaba_megapress/biggaba_reproducibility.md`
 for the QC-passing cohort numbers and exclusion accounting.
 
-The `make quant_biggaba_megapress` output stays in `runs/quant_biggaba_megapress/` (not auto-published to `results/`);
+The `make quant_biggaba_megapress` output stays in `runs/quant_biggaba_megapress/` and is published to `results/quant_biggaba_megapress/`;
 the reproducibility markdown reports the QC-passing cohort with its exclusion accounting.
 
 ## Still simplified vs the official (Osprey / Big GABA) pipeline
@@ -165,18 +165,11 @@ vs the published means** plus a per-vendor PASS/FAIL and the CV comparison.
 
 A vendor is *scored* only with >= `BIGGABA_MATCH_MIN_N` (= 8) QC-passing subjects (a mean from a
 handful of subjects is not a testable cohort statistic); after calibration it *matches* within
-`BIGGABA_MATCH_TOLERANCE_SD` (= 2) published SDs. QC is **relative** (`_relative_qc`: CRLB <= 20 %SD
-and 0.01 <= GABA+/Cr <= 0.4); the absolute edit-off Cr gate is dropped because it tests the water
-scaling, not the scale-invariant ratio, and would otherwise exclude whole vendors.
+`BIGGABA_MATCH_TOLERANCE_SD` (= 2) published SDs. QC is a CRLB of at most
+20 %SD; neither GABA+/Cr nor the edit-off creatine is limited.
 
-**Result (full 3-vendor cohort, default `megapress-biggaba` stiff baseline):** calibration x0.418,
-**max-normalised MAE 0.099**, **all three vendors scored and match** -> **overall PASS**: GE (cal 0.143
-vs published 0.123, CV 13 %, n = 45), Philips (0.108 vs 0.111, CV 17 %, n = 101), Siemens (0.103 vs
-0.116, CV 24 %, n = 26). The explicit-MM3co `-mm3co-gsoft` profile lowers this to MAE 0.065 (see
-`docs/best-lcmodel-baseline.md`) but is not the reliable default (whole-peak GABA+ scale breaks WAND
-QC). The per-vendor
-CVs track the published 12-17 %. GE reached scorable yield (45/67) after the faithful GELoad port
-fixed its per-site reconstruction (see the GE bullet above); before that only 3/67 GE passed.
+The result is in `results/quant_biggaba_megapress/biggaba_reference_match.md`, and
+`discussion-biggaba.md` discusses it.
 
 ## Remaining work
 
@@ -198,9 +191,8 @@ fixed its per-site reconstruction (see the GE bullet above); before that only 3/
   metab / 8 ref, NFL-mode CV24), the receiver-outermost/echo-major layout, the two echoes as the
   two edit conditions (`0::2`/`1::2` split per Osprey `io_loadspec_GE.m`), and the `noadd`
   phase-cycle sign flip - but **without** GELoad's final conj (our bases are non-conjugated;
-  conjugating mirrors the spectrum). Result: **GE 3/67 -> 45/67 QC-pass, median GABA CRLB -> 4-6 %SD**,
-  NAA/Cr physiological 1.29-1.42. GE is now scored: cal GABA+/Cr 0.143 vs published 0.123, CV 13% ->
-  PASS. rev-16 (G6, 8 coils / 2048 / 2000 Hz) shares the rev-24 field offsets and is handled by the
-  same dual-echo path (12/12 pass). All three vendors now scored and passing.
+  conjugating mirrors the spectrum). All 67 GE subjects have an
+  acceptable CRLB. rev-16 (G6, 8 coils / 2048 / 2000 Hz) shares the rev-24 field offsets and is handled by the
+  same dual-echo path.
 - **Cross-site plots**: add GABA+ per-site/vendor box/scatter plots mirroring the benchmark
   publish (`plot_concentration_errors` analogue).

@@ -21,6 +21,7 @@ import argparse
 import csv
 import json
 from pathlib import Path
+from mrs_megapress_lcmodel.biggaba import reference_verdict
 
 # Report order: core 5 first, then gel-only OFF extras where the phantom has truth.
 CORE = ["NAA", "Cr", "GABA", "Glu", "Gln"]
@@ -149,7 +150,7 @@ def _biggaba_section(run_dir: Path, flat: list[dict]) -> list[str]:
     if ref:
         cal = ref.get("calibration_factor", float("nan"))
         mae = ref.get("max_normalised_mae", float("nan"))
-        verdict = "PASS" if ref.get("overall_pass") else "FAIL"
+        verdict = reference_verdict(ref)
         cal_s = "n/a" if cal != cal else f"x{cal:.3f}"
         mae_s = "n/a" if mae != mae else f"{mae:.3f}"
         lines += [
@@ -241,8 +242,8 @@ def _fitchallenge_section(run_dir: Path, flat: list[dict]) -> list[str]:
         "",
         f"Source: `{run_dir}/fitchallenge_metabolite_accuracy.csv`. 28 synthetic short-TE PRESS spectra "
         "with known truth (ISMRM 2016 challenge). Like the phantom, this is a ground-truth accuracy test "
-        "- **max-normalised MAE on the scale-invariant metab/tCr ratio** (each dataset has an independent "
-        "scale), CRLB-gated, with the outlier-robust median relative error alongside.",
+        "- **max-normalised MAE in the metric of the phantoms** for the five main metabolites, over all fits, "
+        "and the median relative error of metab/tCr over the fits with CRLB <= 50%.",
         "",
         "| Metabolite | tier | n | max-norm MAE | median rel err | median CRLB |",
         "| --- | --- | --- | --- | --- | --- |",
@@ -259,11 +260,11 @@ def _fitchallenge_section(run_dir: Path, flat: list[dict]) -> list[str]:
             "cv_or_ci": r.get("median_rel_err", ""), "extra": f"crlb={r.get('median_crlb','')}",
         })
     if core:
-        maes = [_f(r.get("max_norm_mae", "")) for r in core if r.get("metabolite") != "Cr"]
+        maes = [_f(r.get("max_norm_mae", "")) for r in core]
         maes = [m for m in maes if m == m]
         if maes:
-            lines.insert(4, f"**Core-metabolite mean max-normalised MAE: {sum(maes)/len(maes):.3f}** "
-                            "(GABA, Gln, Glu, NAA on metab/tCr).")
+            lines.insert(4, f"**Max-normalised MAE: {sum(maes)/len(maes):.3f}** "
+                            "(Cr+PCr, GABA, Gln, Glu, NAA).")
             lines.insert(5, "")
     lines.append("")
     return lines
@@ -280,19 +281,19 @@ def _wand_section(run_dir: Path, flat: list[dict]) -> list[str]:
         "TE68) reuses the Big GABA Siemens pipeline. Single-site, four voxels - isolates within-cohort "
         "reproducibility (GABA+/Cr CV) from cross-site variance; occipital carries the highest GABA.",
         "",
-        "| Voxel | n | QC-pass | GABA+/Cr median | GABA+/Cr CV |",
+        "| Voxel | n | CRLB <= 20% | GABA+/Cr median | GABA+/Cr robust CV |",
         "| --- | --- | --- | --- | --- |",
     ]
     for r in sorted(rows, key=lambda x: x.get("group", "")):
-        mean, cv = _f(r.get("gaba_cr_mean", "")), _f(r.get("gaba_cr_cv_percent", ""))
+        mean, cv = _f(r.get("gaba_cr_median", "")), _f(r.get("gaba_cr_robust_cv_percent", ""))
         lines.append(
             f"| {r.get('group','')} | {r.get('n_subjects','')} | {r.get('n_qc_pass','')} | "
             f"{mean:.3g} | {cv:.1f}% |" if mean == mean else
             f"| {r.get('group','')} | {r.get('n_subjects','')} | {r.get('n_qc_pass','')} | - | - |")
         flat.append({
             "domain": "wand", "group": r.get("group", ""), "variant": "megapress",
-            "metabolite": "GABA", "value": r.get("gaba_cr_mean", ""),
-            "cv_or_ci": r.get("gaba_cr_cv_percent", ""), "extra": f"qc_pass={r.get('n_qc_pass','')}",
+            "metabolite": "GABA", "value": r.get("gaba_cr_median", ""),
+            "cv_or_ci": r.get("gaba_cr_robust_cv_percent", ""), "extra": f"qc_pass={r.get('n_qc_pass','')}",
         })
     lines.append("")
     return lines
@@ -317,12 +318,9 @@ def main() -> int:
         "It joins the quant pipelines' relative-concentration outputs; every number is read from a "
         "source CSV, not recomputed here.",
         "",
-        "The repo's philosophy is **relative** concentrations (max-normalised MAE). Four complementary "
-        "pieces of evidence make the baseline trustworthy: the **phantom** and the **fitting challenge** "
-        "prove relative-concentration *accuracy* against known truth (in-vitro and synthetic); **Big "
-        "GABA** proves the same pipeline *generalises* in vivo across vendors/sites (GABA+/Cr matches the "
-        "published consensus); and **WAND** shows tight single-site reproducibility across four brain "
-        "regions (GABA+/Cr CV 6-7%).",
+        "All results are **relative** concentrations. The **phantom** and the **fitting challenge** have a "
+        "known truth and give the accuracy. **Big GABA** and **WAND** have none: they give the spread across "
+        "vendors, sites and brain regions, and the agreement with published vendor means.",
         "",
     ]
     lines += _phantom_section(args.phantom_results, flat)
@@ -333,21 +331,14 @@ def main() -> int:
     lines += [
         "## How to read this as a baseline",
         "",
-        "- **Phantom + fitting challenge = accuracy.** Max-normalised MAE per metabolite against known "
-        "concentrations (in-vitro phantom, and synthetic ground-truth PRESS) is the anchor for "
-        "relative-concentration accuracy; the well-determined singlets (NAA, tNAA) fit to a few %, the "
-        "small/coupled metabolites (GABA, GSH) are harder - as in the published challenge.",
-        "- **Big GABA = cross-vendor/site generalisation.** No per-subject truth, but GABA+/Cr matches "
-        "the published consensus (scored, calibration-independent pattern), the other metabolite/Cr "
-        "medians are physiological, and they reproduce at CV ~10-20%, tracking the published "
-        "within-cohort reproducibility.",
-        "- **WAND = single-site reproducibility.** The same Siemens pipeline on a single-scanner "
-        "four-region cohort gives GABA+/Cr CV 6-7% (below Big GABA's within-site 9.5%, as expected "
-        "without cross-site variance), with the occipital-highest regional pattern.",
-        "- **Caveats.** Raw GABA+/Cr carries a calibrated Gannet offset (removed by the single global "
-        "factor); absolute GABA+/water still needs a per-vendor water calibration; the fitting-challenge "
-        "max-norm MAE keeps residual outlier sensitivity (median rel-err is the robust companion); the "
-        "WAND right-auditory voxel is low-yield (43% QC-pass, an acquisition-difficulty issue).",
+        "- **Phantom and fitting challenge:** error against known concentrations. The metric divides each "
+        "spectrum by its largest metabolite, so the error of NAA is 0 wherever NAA is the largest in both.",
+        "- **Big GABA:** the comparison with published GABA+/Cr removes one factor for all vendors, which is "
+        "fitted to the same vendor means. It tests the pattern across vendors, not the scale.",
+        "- **WAND:** one scanner and four regions, so its CV has no variance between sites.",
+        "- **QC:** a fit counts when LCModel's CRLB of GABA+ is at most 20%. The fitted values are not limited.",
+        "- **Water scale:** absolute values are referenced to creatine for each vendor "
+        "(`biggaba_water_calibration.csv`).",
         "",
     ]
 

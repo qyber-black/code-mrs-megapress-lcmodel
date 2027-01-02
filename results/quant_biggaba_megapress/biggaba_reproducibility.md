@@ -1,36 +1,36 @@
 # Big GABA - in-vivo MEGA-PRESS reproducibility
 
-GABA+/water is the water-scaled GABA from the edited-difference fit, tissue- and relaxation-corrected per subject where voxel tissue fractions are available (Gasparovic/Osprey; uncalibrated pure-WM WCONC otherwise). GABA+/Cr divides it by total creatine from the co-registered edit-off fit. Statistics pool the **QC-passing** subjects per group (Big GABA reports after excluding failed fits): CRLB <= 20 %SD, 0.01 <= GABA+/Cr <= 0.4, 5 <= edit-off Cr <= 25.
+GABA+/water is the water-scaled GABA from the edited-difference fit, tissue- and relaxation-corrected per subject where voxel tissue fractions are available (Gasparovic/Osprey; uncalibrated pure-WM WCONC otherwise). GABA+/Cr divides it by total creatine from the co-registered edit-off fit. Statistics pool the **QC-passing** subjects per group (Big GABA reports after excluding failed fits): CRLB <= 20 %SD. The fitted values are not limited. The robust CV is 1.4826 MAD over the median. The last column has the median over all fits, whatever their CRLB.
 
-Subjects: 228, QC-pass 198/228. Exclusions - cr_off_implausible: 1, crlb>20: 6, gaba_cr_out_of_range: 23.
+Subjects: 228, QC-pass 222/228. Exclusions - crlb>20: 6.
 
 ## Per vendor / site (QC-passing GABA+ mean +/- std, CV%)
 
-| Grouping | Group | Vendor | n | QC-pass | GABA+/water mean+/-std (CV%) | GABA+/Cr mean+/-std (CV%) |
-| --- | --- | --- | --- | --- | --- | --- |
-| site | G1_MP | GE | 7 | 3/7 | 8.84 +/- 0.2 (2%) | 0.385 +/- 0.013 (3%) |
-| site | G4_MP | GE | 12 | 6/12 | 7.12 +/- 0.32 (5%) | 0.365 +/- 0.015 (4%) |
-| site | G5_MP | GE | 12 | 8/12 | 6.97 +/- 0.48 (7%) | 0.363 +/- 0.034 (9%) |
-| site | G6_MP | GE | 12 | 12/12 | 5.26 +/- 1.1 (20%) | 0.292 +/- 0.044 (15%) |
-| site | G7_MP | GE | 12 | 8/12 | 7.56 +/- 0.69 (9%) | 0.361 +/- 0.027 (8%) |
-| site | G8_MP | GE | 12 | 8/12 | 7.27 +/- 0.51 (7%) | 0.347 +/- 0.029 (8%) |
-| site | P10_MP | Philips | 12 | 12/12 | 3.77 +/- 0.55 (14%) | 0.24 +/- 0.047 (20%) |
-| site | P1_MP | Philips | 9 | 9/9 | 4.07 +/- 0.3 (7%) | 0.301 +/- 0.034 (11%) |
-| site | P3_MP | Philips | 12 | 12/12 | 3.72 +/- 0.59 (16%) | 0.261 +/- 0.037 (14%) |
-| site | P4_MP | Philips | 12 | 12/12 | 3.27 +/- 0.35 (11%) | 0.217 +/- 0.021 (10%) |
-| site | P5_MP | Philips | 8 | 8/8 | 3.77 +/- 0.34 (9%) | 0.239 +/- 0.025 (11%) |
-| site | P6_MP | Philips | 12 | 12/12 | 4.13 +/- 0.27 (6%) | 0.24 +/- 0.024 (10%) |
-| site | P7_MP | Philips | 12 | 12/12 | 4.5 +/- 0.51 (11%) | 0.328 +/- 0.04 (12%) |
-| site | P8_MP | Philips | 12 | 12/12 | 3.84 +/- 0.3 (8%) | 0.25 +/- 0.029 (11%) |
-| site | P9_MP | Philips | 12 | 12/12 | 3.79 +/- 0.3 (8%) | 0.273 +/- 0.023 (8%) |
-| site | S1_MP | Siemens | 12 | 9/12 | 3.57 +/- 1.3 (35%) | 0.247 +/- 0.094 (38%) |
-| site | S3_MP | Siemens | 12 | 10/12 | 3.02 +/- 0.41 (14%) | 0.201 +/- 0.029 (15%) |
-| site | S5_MP | Siemens | 12 | 11/12 | 3.82 +/- 0.66 (17%) | 0.262 +/- 0.031 (12%) |
-| site | S6_MP | Siemens | 12 | 12/12 | 2.95 +/- 0.41 (14%) | 0.223 +/- 0.031 (14%) |
-| site | S8_MP | Siemens | 12 | 10/12 | 3.09 +/- 0.29 (9%) | 0.192 +/- 0.018 (9%) |
-| vendor | GE | GE | 67 | 45/67 | 6.82 +/- 1.2 (18%) | 0.343 +/- 0.044 (13%) |
-| vendor | Philips | Philips | 101 | 101/101 | 3.87 +/- 0.52 (13%) | 0.261 +/- 0.045 (17%) |
-| vendor | Siemens | Siemens | 60 | 52/60 | 3.28 +/- 0.73 (22%) | 0.225 +/- 0.052 (23%) |
+| Grouping | Group | Vendor | n | QC-pass | GABA+/water mean+/-std (CV%) | GABA+/Cr mean+/-std (CV%) | GABA+/Cr median (robust CV%) | all fits: GABA+/Cr median (n) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| site | G1_MP | GE | 7 | 7/7 | 9.11 +/- 1.3 (14%) | 0.414 +/- 0.039 (9%) | 0.41 (6%) | 0.41 (7) |
+| site | G4_MP | GE | 12 | 12/12 | 7.9 +/- 1.2 (15%) | 0.402 +/- 0.048 (12%) | 0.387 (12%) | 0.387 (12) |
+| site | G5_MP | GE | 12 | 12/12 | 7.3 +/- 0.67 (9%) | 0.386 +/- 0.046 (12%) | 0.389 (8%) | 0.389 (12) |
+| site | G6_MP | GE | 12 | 12/12 | 5.23 +/- 1.1 (21%) | 0.291 +/- 0.045 (16%) | 0.28 (19%) | 0.28 (12) |
+| site | G7_MP | GE | 12 | 12/12 | 8.01 +/- 1.1 (13%) | 0.385 +/- 0.049 (13%) | 0.38 (10%) | 0.38 (12) |
+| site | G8_MP | GE | 12 | 12/12 | 8.11 +/- 1.3 (17%) | 0.384 +/- 0.06 (16%) | 0.377 (21%) | 0.377 (12) |
+| site | P10_MP | Philips | 12 | 12/12 | 3.77 +/- 0.55 (14%) | 0.24 +/- 0.047 (20%) | 0.257 (13%) | 0.257 (12) |
+| site | P1_MP | Philips | 9 | 9/9 | 4.07 +/- 0.3 (7%) | 0.301 +/- 0.034 (11%) | 0.303 (14%) | 0.303 (9) |
+| site | P3_MP | Philips | 12 | 12/12 | 3.72 +/- 0.59 (16%) | 0.261 +/- 0.037 (14%) | 0.258 (15%) | 0.258 (12) |
+| site | P4_MP | Philips | 12 | 12/12 | 3.27 +/- 0.36 (11%) | 0.217 +/- 0.021 (10%) | 0.221 (7%) | 0.221 (12) |
+| site | P5_MP | Philips | 8 | 8/8 | 3.77 +/- 0.34 (9%) | 0.239 +/- 0.025 (11%) | 0.245 (10%) | 0.245 (8) |
+| site | P6_MP | Philips | 12 | 12/12 | 4.13 +/- 0.27 (6%) | 0.24 +/- 0.024 (10%) | 0.239 (9%) | 0.239 (12) |
+| site | P7_MP | Philips | 12 | 12/12 | 4.5 +/- 0.51 (11%) | 0.328 +/- 0.04 (12%) | 0.338 (10%) | 0.338 (12) |
+| site | P8_MP | Philips | 12 | 12/12 | 3.84 +/- 0.3 (8%) | 0.25 +/- 0.029 (11%) | 0.251 (10%) | 0.251 (12) |
+| site | P9_MP | Philips | 12 | 12/12 | 3.79 +/- 0.3 (8%) | 0.273 +/- 0.023 (8%) | 0.274 (8%) | 0.274 (12) |
+| site | S1_MP | Siemens | 12 | 9/12 | 3.18 +/- 0.79 (25%) | 0.22 +/- 0.065 (30%) | 0.215 (24%) | 0.191 (12) |
+| site | S3_MP | Siemens | 12 | 10/12 | 2.97 +/- 0.45 (15%) | 0.198 +/- 0.032 (16%) | 0.198 (15%) | 0.193 (12) |
+| site | S5_MP | Siemens | 12 | 12/12 | 3.91 +/- 0.81 (21%) | 0.27 +/- 0.055 (20%) | 0.258 (8%) | 0.258 (12) |
+| site | S6_MP | Siemens | 12 | 12/12 | 3.19 +/- 0.43 (13%) | 0.242 +/- 0.033 (14%) | 0.235 (16%) | 0.235 (12) |
+| site | S8_MP | Siemens | 12 | 11/12 | 3.44 +/- 1.2 (35%) | 0.194 +/- 0.019 (10%) | 0.195 (9%) | 0.194 (12) |
+| vendor | GE | GE | 67 | 67/67 | 7.5 +/- 1.6 (21%) | 0.374 +/- 0.062 (17%) | 0.379 (15%) | 0.379 (67) |
+| vendor | Philips | Philips | 101 | 101/101 | 3.87 +/- 0.52 (13%) | 0.261 +/- 0.045 (17%) | 0.257 (16%) | 0.257 (101) |
+| vendor | Siemens | Siemens | 60 | 54/60 | 3.36 +/- 0.83 (25%) | 0.227 +/- 0.051 (22%) | 0.218 (18%) | 0.21 (60) |
 
 ## All-metabolite relative concentrations (edit-off fit, per vendor)
 
@@ -42,27 +42,27 @@ Robust **median +/- CV%** of each metabolite relative to total creatine and to N
 | GE | Glu | 67 | 0.766 (10%) | 0.567 (8%) | [ok] | [ok] |
 | GE | Gln | 56 | 0.19 (14%) | 0.145 (15%) | [ok] | [ok] |
 | GE | mI | 67 | 0.64 (16%) | 0.48 (17%) | [ok] | [ok] |
-| GE | GSH | 0 | - | - | - | - |
-| GE | GABA | 67 | 0.379 (16%) | 0.28 (17%) | - | [ok] |
+| GE | GSH | 64 | 0.116 (14%) | 0.0862 (14%) | [ok] | [ok] |
+| GE | GABA | 67 | 0.379 (17%) | 0.28 (18%) | - | [ok] |
 | Philips | NAA | 100 | 1.3 (9%) | 1 (0%) | [ok] | [ok] |
 | Philips | Glu | 98 | 0.716 (10%) | 0.551 (7%) | [ok] | [ok] |
 | Philips | Gln | 74 | 0.174 (22%) | 0.132 (19%) | [ok] | [ok] |
 | Philips | mI | 95 | 0.624 (12%) | 0.478 (11%) | [ok] | [ok] |
-| Philips | GSH | 1 | 0.27 (0%) | 0.2 (0%) | [ok] | - |
+| Philips | GSH | 87 | 0.135 (24%) | 0.108 (24%) | [ok] | [ok] |
 | Philips | GABA | 101 | 0.257 (17%) | 0.196 (14%) | - | [ok] |
 | Siemens | NAA | 60 | 1.35 (8%) | 1 (0%) | [ok] | [ok] |
 | Siemens | Glu | 59 | 0.765 (11%) | 0.576 (8%) | [ok] | [ok] |
 | Siemens | Gln | 57 | 0.19 (24%) | 0.142 (19%) | [ok] | [ok] |
 | Siemens | mI | 60 | 0.778 (11%) | 0.584 (16%) | [ok] | [ok] |
-| Siemens | GSH | 0 | - | - | - | - |
-| Siemens | GABA | 50 | 0.209 (18%) | 0.157 (16%) | - | [ok] |
+| Siemens | GSH | 59 | 0.165 (15%) | 0.124 (19%) | [ok] | [ok] |
+| Siemens | GABA | 53 | 0.218 (20%) | 0.163 (17%) | - | [ok] |
 
 ## Per-vendor absolute water calibration
 
-The raw water-scaled edit-off Cr carries a per-vendor amplitude offset from the vendor water-reference conventions (Philips ~40x, GE/Siemens ~2x high). The short-TE **PRESS** acquisition reaches the physiological tissue tCr (~8 mM) directly, confirming that is the correct scale, so each vendor's absolute scale is anchored to it (creatine-referenced): **factor = accepted tCr / median(cr_off)**, applied to GABA+/water -> `gaba_water_cal` (mM). GABA+/Cr and the CVs are scale-invariant and unaffected.
+The water-scaled edit-off Cr differs between vendors. Each vendor's scale is therefore set so that its median Cr, corrected for the relaxation of creatine, is 8 mM: **factor = accepted tCr / median(cr_off)**, applied to GABA+/water -> `gaba_water_cal` (mM). These values are referenced to creatine and say nothing about the water scale itself. GABA+/Cr is the ratio of the signals, without relaxation correction.
 
 | Vendor | n | median cr_off | factor | calibrated GABA+/water (median, mM) |
 | --- | --- | --- | --- | --- |
-| GE | 45 | 19.76 | 0.4048 | 2.83 |
-| Philips | 101 | 15.07 | 0.5307 | 2.04 |
-| Siemens | 53 | 14.61 | 0.5476 | 1.74 |
+| GE | 67 | 14.46 | 0.5533 | 4.08 |
+| Philips | 101 | 11.01 | 0.7267 | 2.80 |
+| Siemens | 54 | 10.66 | 0.7502 | 2.43 |

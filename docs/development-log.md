@@ -5,6 +5,9 @@ kept for reproducibility. The polished, reader-facing narrative lives in the top
 (`discussion-benchmark.md`, `discussion-biggaba.md`, `biggaba-scope.md`, `inputs.md`,
 `quantification-results.md`, `relative-concentration-baseline.md`).
 
+Numbers and verdicts below are those of the time of writing. Release 1.1.0 corrected faults that changed several of
+them; `CHANGELOG.md` lists these, and the topical docs have the present results.
+
 The **primary metric** throughout is the max-normalised concentration MAE (per metabolite, per
 series, across series) with std / 95% CI, across the 5 core metabolites (Cr, GABA, Gln, Glu, NAA)
 plus gel mI/taurine where truth exists; correlation and reconstruction fidelity are secondary.

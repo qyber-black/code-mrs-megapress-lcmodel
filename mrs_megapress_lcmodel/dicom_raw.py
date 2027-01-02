@@ -371,9 +371,11 @@ def prepare_dicom_jobs(
     for series_id, dicom_folder in series_items:
         folder = benchmark_root / series_id / dicom_folder
         series_info = series_config.get(series_id)
-        effective_preprocess = preprocess
-        if series_info is not None:
-            effective_preprocess = resolve_series_preprocess(series_info, "dicom", preprocess)
+        profiles = {
+            current: preprocess if series_info is None
+            else resolve_series_preprocess(series_info, "dicom", preprocess, variant=current)
+            for current in variants
+        }
         samples = sorted(path for path in folder.iterdir() if path.is_dir())
         if limit_spectra > 0:
             samples = samples[:limit_spectra]
@@ -392,10 +394,11 @@ def prepare_dicom_jobs(
             except RuntimeError as exc:
                 print(f"WARNING: skipping DICOM export for {series_id}/{sample_path.name}: {exc}", flush=True)
                 continue
-            exported, preprocess_meta, acquisition_sources = export_spectra(spectra, effective_preprocess)
+            by_profile = {profile: export_spectra(spectra, profile) for profile in set(profiles.values())}
             sample = sample_path.name
             concentrations = load_concentrations(benchmark_root, series_id, sample)
             for current_variant in variants:
+                exported, preprocess_meta, acquisition_sources = by_profile[profiles[current_variant]]
                 fid = exported[current_variant]
                 actual_dicom_folder = sample_path.parent.name
                 out_dir = output / series_id / actual_dicom_folder / f"{idx:04d}_{clean_name(sample)}" / current_variant

@@ -704,7 +704,8 @@ def export_benchmark_results(
         run_root, output_dir, selected_arms, run_id
     )
     metab_stats_path, metab_across_path = _export_metabolite_mae_stats(run_id, spectrum_rows, output_dir)
-    selected_by_series_path, selected_summary_path = _export_selected_result(output_dir, summary_rows)
+    selected_by_series_path, selected_summary_path = _export_selected_result(output_dir, spectrum_rows)
+    common_spectra_path = _export_common_spectra(output_dir, spectrum_rows)
     mae_summary_md_path = _write_mae_summary_markdown(output_dir)
     raw_fidelity_path = _export_raw_fidelity(run_root, output_dir)
     pairwise_summary_path = _export_pairwise_raw(run_root, output_dir)
@@ -734,6 +735,7 @@ def export_benchmark_results(
         "metabolite_mae_across_series_csv": str(metab_across_path),
         "selected_result_by_series_csv": str(selected_by_series_path),
         "selected_result_summary_csv": str(selected_summary_path),
+        "arm_comparison_common_spectra_csv": str(common_spectra_path),
         "mae_summary_md": str(mae_summary_md_path),
         "archive_raw_fidelity_csv": str(raw_fidelity_path) if raw_fidelity_path is not None else "",
         "pairwise_raw_summary_csv": str(pairwise_summary_path) if pairwise_summary_path is not None else "",
@@ -870,15 +872,38 @@ def _write_mae_summary_markdown(output_dir: Path) -> Path:
         "`info.json` `concentrations`. Lower is better. Errors reported as mean +/- std with a",
         "normal-approximation 95% CI on the mean.",
         "",
-        "## Selected result (best source per series)",
+        "NAA is the largest metabolite of most spectra and of their truth, so its error is then",
+        "exactly 0 by the normalisation; the other metabolites carry the information.",
         "",
-        "| Variant | Series | Mean nMAE | Median nMAE | Winning source counts |",
+        "## Fixed arms on the same spectra",
+        "",
+        "Each arm is one reconstruction for all series, on the spectra that all DICOM and scanner",
+        "arms have. This is the figure to compare another method with.",
+        "",
+        "| Arm | Variant | Series | Spectra | Mean over series | Mean over spectra |",
+        "| --- | --- | ---: | ---: | ---: | ---: |",
+    ]
+    for row in read("arm_comparison_common_spectra.csv"):
+        lines.append(
+            f"| `{row['arm_id']}` | {row['variant']} | {row['n_series']} | {row['n_spectra']} | "
+            f"{row['series_mean_mae']} | {row['spectrum_mean_mae']} |"
+        )
+
+    lines += [
+        "",
+        "## Best arm per series (best case)",
+        "",
+        "The arm of lowest error in each series, among those with all its spectra. It is chosen on",
+        "the spectra it is scored on, so the mean is a best case. With leave-one-out, the arm for",
+        "each spectrum is chosen on the others of its series.",
+        "",
+        "| Variant | Series | Best case: mean (median) | Leave-one-out: mean (median) | Chosen sources |",
         "| --- | ---: | ---: | ---: | --- |",
     ]
     for row in read("selected_result_summary.csv"):
         lines.append(
-            f"| {row['variant']} | {row['n_series']} | {row['mean_mae']} | "
-            f"{row['median_mae']} | {row['source_win_counts']} |"
+            f"| {row['variant']} | {row['n_series']} | {row['mean_mae']} ({row['median_mae']}) | "
+            f"{row['leave_one_out_mean_mae']} ({row['leave_one_out_median_mae']}) | {row['source_win_counts']} |"
         )
 
     lines += [
@@ -906,68 +931,149 @@ def _write_mae_summary_markdown(output_dir: Path) -> Path:
     return path
 
 
-def _export_selected_result(
-    output_dir: Path,
-    summary_rows: list[dict[str, str | float | int]],
-) -> tuple[Path, Path]:
-    """The best-source-per-series result - the actual 'final' benchmark number.
+def _error_by_spectrum(
+    spectrum_rows: list[dict[str, str | float | int | bool]],
+) -> dict[tuple[str, str], dict[str, dict[str, float]]]:
+    """Error of each spectrum: (series, variant) -> arm -> index -> nMAE."""
+    errors: dict[tuple[str, str], dict[str, dict[str, float]]] = defaultdict(lambda: defaultdict(dict))
+    for row in spectrum_rows:
+        value = row.get("spectrum_overall_nmae")
+        if value in ("", None) or math.isnan(float(value)):
+            continue
+        key = (str(row["series"]), str(row["variant"]))
+        errors[key][str(row["arm_id"])][str(row["index"])] = float(value)
+    return errors
 
-    The uniform reference arms in the headline understate what the pipeline achieves,
-    because the best source differs per series (archived / DICOM / scanner). This picks,
-    for each (series, variant), the lowest-MAE source and writes both the per-series
-    selection and an across-series aggregate (mean/median MAE + which source won).
+
+def select_arms(
+    spectrum_rows: list[dict[str, str | float | int | bool]],
+) -> list[dict[str, str | float | int]]:
+    """Per (series, variant), the arm of lowest error and what that choice is worth.
+
+    Only arms with the most spectra of the series are compared, so that an arm cannot win by
+    leaving out spectra. ``mae`` is the error of the chosen arm on the spectra it was chosen on,
+    a best case. ``leave_one_out_mae`` chooses the arm for each spectrum on the others of the
+    series, which is what a user of the selection can expect.
     """
-    from .quant_selection import select_quant_winners
-
-    detail_rows, _ = select_quant_winners(summary_rows)
-    winners = [row for row in detail_rows if row.get("is_winner")]
-    by_sv: dict[tuple[str, str], list[dict]] = defaultdict(list)
-    for row in winners:
-        by_sv[(str(row["series"]), str(row["variant"]))].append(row)
-
-    by_series_rows: list[dict[str, str | float | int]] = []
-    agg: dict[str, dict[str, object]] = defaultdict(lambda: {"mae": [], "src": {}})
-    for (series, variant), rows in sorted(by_sv.items()):
-        best = min(rows, key=lambda r: float(r["mae"]))
-        by_series_rows.append({
+    rows: list[dict[str, str | float | int]] = []
+    for (series, variant), arms in sorted(_error_by_spectrum(spectrum_rows).items()):
+        most = max(len(values) for values in arms.values())
+        spectra = set.union(*(set(values) for values in arms.values() if len(values) == most))
+        full = {arm: values for arm, values in sorted(arms.items()) if set(values) == spectra}
+        if not full:
+            full = {arm: values for arm, values in sorted(arms.items()) if len(values) == most}
+            spectra = set.intersection(*(set(values) for values in full.values()))
+        best = min(full, key=lambda arm: mean(list(full[arm].values())))
+        held_out = [
+            full[min(full, key=lambda arm: mean([v for i, v in full[arm].items() if i != left]))][left]
+            for left in sorted(spectra)
+        ] if most > 1 and spectra else []
+        rows.append({
             "series": series,
             "variant": variant,
-            "selected_source": best["input_source"],
-            "selected_arm": best["arm_id"],
-            "selected_preprocess": best["preprocess_profile"],
-            "mae": round(float(best["mae"]), 4),
-            "matched_spectra": int(best.get("matched_spectra", 0) or 0),
+            "selected_arm": best,
+            "mae": mean(list(full[best].values())),
+            "leave_one_out_mae": mean(held_out) if held_out else math.nan,
+            "matched_spectra": most,
+            "arms_compared": len(full),
+            "arms_with_fewer_spectra": len(arms) - len(full),
         })
-        agg[variant]["mae"].append(float(best["mae"]))
-        counts = agg[variant]["src"]
-        counts[best["input_source"]] = counts.get(best["input_source"], 0) + 1
+    return rows
 
+
+def _export_selected_result(
+    output_dir: Path,
+    spectrum_rows: list[dict[str, str | float | int | bool]],
+) -> tuple[Path, Path]:
+    """The best arm per series, as a best case and with leave-one-out choice."""
+    source = {
+        str(row["arm_id"]): (str(row["input_source"]), str(row["preprocess_profile"])) for row in spectrum_rows
+    }
+    selected = select_arms(spectrum_rows)
     by_series_path = output_dir / "selected_result_by_series.csv"
     with by_series_path.open("w", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=[
-            "series", "variant", "selected_source", "selected_arm",
-            "selected_preprocess", "mae", "matched_spectra",
+            "series", "variant", "selected_source", "selected_arm", "selected_preprocess", "mae",
+            "leave_one_out_mae", "matched_spectra", "arms_compared", "arms_with_fewer_spectra",
         ])
         writer.writeheader()
-        writer.writerows(by_series_rows)
+        for row in selected:
+            arm_source, profile = source[str(row["selected_arm"])]
+            writer.writerow({
+                **row,
+                "selected_source": arm_source,
+                "selected_preprocess": profile,
+                "mae": round(float(row["mae"]), 4),
+                "leave_one_out_mae": round(float(row["leave_one_out_mae"]), 4),
+            })
 
     summary_path = output_dir / "selected_result_summary.csv"
     with summary_path.open("w", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=[
-            "variant", "n_series", "mean_mae", "median_mae", "source_win_counts",
+            "variant", "n_series", "mean_mae", "median_mae",
+            "leave_one_out_mean_mae", "leave_one_out_median_mae", "source_win_counts",
         ])
         writer.writeheader()
-        for variant, data in sorted(agg.items()):
-            maes = data["mae"]
-            src = data["src"]
+        for variant in sorted({str(row["variant"]) for row in selected}):
+            rows = [row for row in selected if row["variant"] == variant]
+            best = [float(row["mae"]) for row in rows]
+            held_out = [float(row["leave_one_out_mae"]) for row in rows if not math.isnan(float(row["leave_one_out_mae"]))]
+            counts: dict[str, int] = defaultdict(int)
+            for row in rows:
+                counts[source[str(row["selected_arm"])][0]] += 1
             writer.writerow({
                 "variant": variant,
-                "n_series": len(maes),
-                "mean_mae": round(mean(maes), 4) if maes else "",
-                "median_mae": round(median(maes), 4) if maes else "",
-                "source_win_counts": ";".join(f"{k}:{v}" for k, v in sorted(src.items())),
+                "n_series": len(rows),
+                "mean_mae": round(mean(best), 4),
+                "median_mae": round(median(best), 4),
+                "leave_one_out_mean_mae": round(mean(held_out), 4) if held_out else "",
+                "leave_one_out_median_mae": round(median(held_out), 4) if held_out else "",
+                "source_win_counts": ";".join(f"{k}:{v}" for k, v in sorted(counts.items())),
             })
     return by_series_path, summary_path
+
+
+def _export_common_spectra(
+    output_dir: Path,
+    spectrum_rows: list[dict[str, str | float | int | bool]],
+) -> Path:
+    """Every fixed arm on the spectra that all DICOM and scanner arms have.
+
+    ``series_mean_mae`` weighs the series equally, ``spectrum_mean_mae`` the spectra. An archived
+    arm is listed on the part of those spectra that it has.
+    """
+    errors = _error_by_spectrum(spectrum_rows)
+    source = {str(row["arm_id"]): str(row["input_source"]) for row in spectrum_rows}
+    required = [arm for arm in source if source[arm] in ("dicom", "scanner_dat")] or list(source)
+    path = output_dir / "arm_comparison_common_spectra.csv"
+    with path.open("w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=[
+            "arm_id", "input_source", "variant", "n_series", "n_spectra", "series_mean_mae", "spectrum_mean_mae",
+        ])
+        writer.writeheader()
+        for variant in sorted({key[1] for key in errors}):
+            common = {
+                series: set.intersection(*(set(arms.get(arm, {})) for arm in required))
+                for (series, current), arms in errors.items() if current == variant
+            }
+            for arm in sorted(source):
+                by_series = {
+                    series: [errors[(series, variant)][arm][i] for i in sorted(spectra) if i in errors[(series, variant)].get(arm, {})]
+                    for series, spectra in common.items()
+                }
+                by_series = {series: values for series, values in by_series.items() if values}
+                if not by_series:
+                    continue
+                writer.writerow({
+                    "arm_id": arm,
+                    "input_source": source[arm],
+                    "variant": variant,
+                    "n_series": len(by_series),
+                    "n_spectra": sum(len(values) for values in by_series.values()),
+                    "series_mean_mae": round(mean([mean(values) for values in by_series.values()]), 4),
+                    "spectrum_mean_mae": round(mean([v for values in by_series.values() for v in values]), 4),
+                })
+    return path
 
 
 def _export_per_metabolite_metrics(

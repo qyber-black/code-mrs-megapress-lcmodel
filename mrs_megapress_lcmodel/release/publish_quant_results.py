@@ -26,6 +26,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from mrs_megapress_lcmodel.collect import parse_table  # noqa: E402
 from mrs_megapress_lcmodel.util import path_for_publish, repo_root  # noqa: E402
+from mrs_megapress_lcmodel.biggaba import reference_verdict
 
 SUMMARY_FILES = {
     "biggaba-mega": [
@@ -87,13 +88,12 @@ def _mega_comparison(compare: list[tuple[str, Path]], results: Path) -> None:
         "",
         "Reasonable approaches (all share the same reconstruction + edit-off fit; only the difference "
         "fit changes). Metric: max-normalised MAE of calibrated GABA+/Cr vs the published Big GABA "
-        "consensus (lower = better); per-vendor calibrated GABA+/Cr with QC-n and CV. The adopted best "
-        "is **marked**.",
+        "consensus (lower = better); per-vendor calibrated GABA+/Cr with the number of fits of CRLB <= 20% "
+        "and the CV. The fitted values are not limited. The default is **marked**.",
         "",
         "| Approach | calibration | max-norm MAE | GE | Philips | Siemens | overall |",
         "| --- | --- | --- | --- | --- | --- | --- |",
     ]
-    best_label, best_mae = None, None
     for label, run in compare:
         j = run / "biggaba_reference_match.json"
         if not j.is_file():
@@ -106,25 +106,19 @@ def _mega_comparison(compare: list[tuple[str, Path]], results: Path) -> None:
             return f"{r['our_cal_mean']:.3f} (n={r['n_qc']}, CV {r['our_cv']:.0f}%)" if r else "-"
 
         mae = float(d["max_normalised_mae"])
-        if best_mae is None or mae < best_mae:
-            best_mae, best_label = mae, label
         lines.append(
             f"| {label} | x{float(d['calibration_factor']):.3f} | {mae:.3f} | "
             f"{cell('GE')} | {cell('Philips')} | {cell('Siemens')} | "
-            f"{'PASS' if d.get('overall_pass') else 'FAIL'} |")
-    # Re-mark the adopted best row (the primary/adopted approach, not necessarily lowest MAE).
+            f"{reference_verdict(d)} |")
+    # Mark the default, which need not have the lowest MAE.
     for i, ln in enumerate(lines):
         if ln.startswith("| ") and compare and ln.split("|")[1].strip() == compare[0][0]:
-            lines[i] = ln.replace(f"| {compare[0][0]} |", f"| **{compare[0][0]}** (adopted) |", 1)
+            lines[i] = ln.replace(f"| {compare[0][0]} |", f"| **{compare[0][0]}** (default) |", 1)
     lines += [
         "",
-        "**Adopted: stiff-baseline** - the reliable default across *all* MEGA-PRESS datasets. The MM3co "
-        "variants (explicit co-edited MM via `CHSIMU`/`CHCOMB`) lower the cross-vendor published-agreement "
-        "MAE here (see the table) and recover GABA-only + QC yield, **but** they report GABA+ on the "
-        "combined `GABA+MM30` (whole-peak) scale, which on WAND overshoots the GABA+/Cr QC ceiling and "
-        "collapses QC yield (see `results/quant_wand_megapress/approach_comparison.md`). So MM3co-gsoft is "
-        "a promising per-dataset refinement (needs QC re-tuning for its scale), not the reliable blanket "
-        "default. See `docs/mm3co-scope.md` and `docs/best-lcmodel-baseline.md`.",
+        "The MM3co approaches report GABA+ as the sum `GABA+MM30`, so their scale differs from that of the "
+        "others; each approach has its own calibration factor. Three vendor means and one free factor are a "
+        "weak test, so a small difference in the MAE does not rank the approaches.",
     ]
     (results / "approach_comparison.md").write_text("\n".join(lines) + "\n")
 
@@ -134,8 +128,8 @@ def _wand_comparison(compare: list[tuple[str, Path]], results: Path) -> None:
     lines = [
         "# Approach comparison - WAND MEGA-PRESS (single-site reproducibility)",
         "",
-        "Per-region GABA+/Cr CV (reproducibility, lower = better) and QC-pass across the reasonable "
-        "MM-handling approaches. The adopted best is **marked**.",
+        "Per region: median GABA+/Cr, its robust CV (1.4826 MAD over the median), and the number of fits of CRLB <= 20%. The fitted values are "
+        "not limited. The default is **marked**.",
         "",
         "| Approach | " + " | ".join(regions) + " | total QC |",
         "| --- | " + " | ".join(["---"] * len(regions)) + " | --- |",
@@ -149,22 +143,18 @@ def _wand_comparison(compare: list[tuple[str, Path]], results: Path) -> None:
         total_qc = 0
         for reg in regions:
             r = rows.get(reg)
-            cv = (r or {}).get("gaba_cr_cv_percent", "")
+            cv = (r or {}).get("gaba_cr_robust_cv_percent", "")
             qc = (r or {}).get("n_qc_pass", "")
             if r and cv not in ("", None):
-                cells.append(f"{float(cv):.1f}% (n={qc})")
+                cells.append(f"{float(r['gaba_cr_median']):.3f}, {float(cv):.1f}% (n={qc})")
                 total_qc += int(qc) if str(qc).isdigit() else 0
             else:
                 cells.append("-")
-        name = f"**{label}** (adopted)" if idx == 0 else label
+        name = f"**{label}** (default)" if idx == 0 else label
         lines.append(f"| {name} | " + " | ".join(cells) + f" | {total_qc} |")
     lines += [
         "",
-        "**Adopted: stiff-baseline.** On WAND, mm3co-gsoft reports GABA+ on the combined `GABA+MM30` "
-        "(whole-peak) scale - GABA+/Cr ~= 0.52-0.56, which exceeds the 0.4 QC ceiling and collapses QC "
-        "yield to near zero (the total-QC column). The stiff baseline keeps GABA+/Cr in the physiological "
-        "QC range (497 pass, CV 6-7 %). MM3co-gsoft would need its QC ceiling re-tuned for the "
-        "whole-peak scale before it could be a default here.",
+        "`mm3co-gsoft` reports GABA+ as the sum `GABA+MM30`, so its values are on another scale.",
     ]
     (results / "approach_comparison.md").write_text("\n".join(lines) + "\n")
 

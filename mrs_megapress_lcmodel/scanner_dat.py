@@ -16,6 +16,7 @@ from .preprocess import (
     apply_frequency_phase,
     canonical_preprocess,
     hlsvd_water_removal,
+    naa_on_to_off,
     process_edit_transients,
     reference_shift_naa,
     weighted_average,
@@ -146,6 +147,32 @@ def twix_layout_metadata(image) -> dict[str, object]:
     return metadata
 
 
+def samples_before_echo(image, sequence: str, acquired_points: int, points: int) -> int:
+    """Samples of the data (``points`` long) that lie before the echo.
+
+    The header holds the count in acquired samples, in a place that depends on the sequence
+    (as FID-A's io_loadspec_twix reads it): the CMRR sequences (eja_svs_*, svs_slaserVOI_dkd*)
+    in the fifth ICE parameter, the WIP sequences svs_edit_529 and svs_edit_859 and svs_se in
+    the first cut-off, the others in the first free parameter.
+    """
+    if "eja_svs_" in sequence or "svs_slaserVOI_dkd" in sequence:
+        name, column = "iceParam", 4
+    elif "edit_529" in sequence or "edit_859" in sequence or "svs_se" in sequence:
+        name, column = "cutOff", 0
+    else:
+        name, column = "freeParam", 0
+    values = getattr(image, name, None)
+    if values is None:
+        return 0
+    counts = np.unique(np.asarray(values)[:, column].astype(int))
+    if len(counts) != 1:
+        raise RuntimeError(f"the acquisitions differ in their samples before the echo: {counts.tolist()}")
+    before = int(counts[0]) * points / acquired_points if acquired_points else float(counts[0])
+    if before < 0 or before != int(before) or before >= points:
+        raise RuntimeError(f"{int(counts[0])} samples before the echo of {acquired_points} do not fit {points} samples")
+    return int(before)
+
+
 def _twix_array(meas, data_type: str, *, remove_oversampling: bool | None = None, raw_data_correct: bool | None = None) -> np.ndarray | None:
     try:
         image = meas[data_type]
@@ -189,6 +216,11 @@ def read_twix_data(
         data = np.nan_to_num(data, copy=True)
     acquired_points = int(np.asarray(image.fullSize).ravel()[0])
     exported_points = int(np.asarray(image.dataSize).ravel()[0])
+    # A sequence may start to record before the echo (eja_svs_mpress of WAND: 26 of the acquired
+    # samples); the signal that is kept starts at the echo.
+    sequence = str(twix_header_value(meas["hdr"], "Config", "SequenceFileName", default=""))
+    before_echo = samples_before_echo(image, sequence, acquired_points, data.shape[0])
+    data = data[before_echo:]
     dwell_ns = first_positive_header_value(meas["hdr"], [
         ("Config", "DwellTime"),
         ("Meas", "DwellTime"),
@@ -219,8 +251,9 @@ def read_twix_data(
     }
     metadata = {
         **twix_layout_metadata(image),
-        "sequence": str(twix_header_value(meas["hdr"], "Config", "SequenceFileName", default="")),
+        "sequence": sequence,
         "acquired_points": acquired_points,
+        "samples_before_echo_removed": before_echo,
         "exported_points": exported_points,
         "oversampling_removed": bool(getattr(image, "removeOS", False)),
         "oversampling_factor": oversampling_factor,
@@ -246,6 +279,8 @@ def read_twix_data(
                 raw_data_correct=raw_data_correct,
             )
             if aux is not None:
+                if data_type != "noise" and aux.shape[0] == data.shape[0] + before_echo:
+                    aux = aux[before_echo:]  # combined with the data point by point
                 auxiliary[data_type] = aux
                 metadata[f"{data_type}_points"] = int(aux.shape[0])
                 metadata[f"{data_type}_coils"] = int(aux.shape[1])
@@ -645,6 +680,15 @@ def finalize_stage1_spectra(
     return out, meta
 
 
+def warn_if_states_are_exchanged(path: Path, naa_ratio: float) -> bool:
+    """Say so if NAA is more than twice as high with editing on as off."""
+    if not naa_ratio > 2.0:
+        return False
+    print(f"WARNING: {path}: NAA is {naa_ratio:.1f} times as high with editing on as off; "
+          "check the edit_counter of the series", flush=True)
+    return True
+
+
 def convert_edit_dat(
     edit_dat: Path,
     water_reference_dat: Path | None,
@@ -804,6 +848,12 @@ def convert_edit_dat(
             except RuntimeError:
                 water_fid = None
 
+    # The steps below look for peaks at their chemical shifts, so they need the signal in the
+    # convention of ppm_axis.
+    combined = transform_fid(combined, raw_transform)
+    if water_fid is not None:
+        water_fid = transform_fid(water_fid, raw_transform)
+
     if reconstruction_profile == "pair-aligned-average":
         spectra, preprocessing_meta = process_scan_preprocessed(
             combined,
@@ -861,7 +911,11 @@ def convert_edit_dat(
             sequence_variant=sequence_variant,
             hzpppm=float(edit_meta.get("hzpppm", 0.0) or 0.0),
         )
-    spectra = {name: transform_fid(fid, raw_transform) for name, fid in spectra.items()}
+    naa_ratio = naa_on_to_off(
+        spectra["off"], spectra["off"] + spectra["diff"], float(edit_meta["deltat"]),
+        float(edit_meta.get("hzpppm", 0.0) or 0.0),
+    )
+    warn_if_states_are_exchanged(edit_dat, naa_ratio)
     spectra, stage1_finalize_meta = finalize_stage1_spectra(
         spectra,
         float(edit_meta["deltat"]),
@@ -871,11 +925,11 @@ def convert_edit_dat(
     )
     spectra, scale_meta = scale_spectra(spectra, raw_scale, raw_scale_mode)
     # Water-unsuppressed reference for optional LCModel water scaling (FILH2O). Put it on
-    # the SAME amplitude scale as the metabolite FIDs (same transform + effective scale, no
+    # the SAME amplitude scale as the metabolite FIDs (same effective scale, no
     # water removal / referencing) and match the metabolite FID length. Kept under a "water"
     # key that callers may consume for data.h2o; it is not an edit variant.
     if water_fid is not None and "off" in spectra and len(spectra["off"]):
-        water_out = transform_fid(water_fid, raw_transform)
+        water_out = water_fid
         target_len = len(spectra["off"])
         if len(water_out) >= target_len:
             water_out = water_out[:target_len]
@@ -901,6 +955,7 @@ def convert_edit_dat(
         "coil_weights_real": [float(value.real) for value in weights],
         "coil_weights_imag": [float(value.imag) for value in weights],
         "edit_state_counter": counter_name,
+        "edit_naa_on_to_off": naa_ratio,
         "edit_off_ide": edit_off_ide,
         "edit_on_ide": edit_on_ide,
         "edit_off_averages": int(np.sum(off_mask)),
@@ -1014,7 +1069,7 @@ def prepare_scanner_raw_jobs(
             )
         # Resolve the preprocess profile per variant so OFF and DIFF can use
         # different stage-2 profiles (e.g. OFF -> dat-realign-full, DIFF -> none).
-        # When an explicit non-"none" preprocess is requested (matrix/sweep arms),
+        # Unless "auto" is requested, as in the matrix and sweep arms,
         # both variants resolve to the same profile and a single reconstruction runs.
         variant_preprocess = {
             current: resolve_series_preprocess(series_info, "scanner_dat", preprocess, variant=current)

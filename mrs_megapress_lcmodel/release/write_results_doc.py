@@ -312,7 +312,7 @@ def write_results_doc(run_id: str, result_dir: Path, docs_dir: Path | None = Non
         "Errors are **max-normalised mean absolute errors** per spectrum. Lower is better.",
         "",
         "Per-spectrum errors include only metabolites with defined values in "
-        "`concentrations.json`; undefined metabolites are left blank (unlike the legacy "
+        "`concentrations` of `info.json`; undefined metabolites are left blank (unlike the legacy "
         "`ground-truth-comparison/` tables in `runs/`, which treat missing truth as zero).",
         "",
         "## Key findings",

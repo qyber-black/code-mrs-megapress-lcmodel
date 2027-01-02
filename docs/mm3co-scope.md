@@ -4,15 +4,14 @@ Scope + plan for adding an explicit **co-edited macromolecule at 3.0 ppm (MM3co)
 MEGA-PRESS difference fit, so LCModel separates GABA from the overlapping MM instead of a stiff
 spline baseline absorbing it - the co-edited-MM GABA-CRLB lever. **Implemented and compared** (see the
 A/B below, `docs/best-lcmodel-baseline.md`, and each `results/quant_*_megapress/approach_comparison.md`);
-kept as a documented per-dataset refinement, not the adopted default. Companion to
+an alternative to the default. Companion to
 `docs/biggaba-scope.md` (which describes the default stiff-baseline MM handling).
 
 ## Why
 
 In the current `megapress-biggaba` control profile the vendor difference basis has **no MM template**,
 so a stiff spline baseline (`dkntmn=0.55`) absorbs the ~3.0 ppm macromolecule uniformly (the Big GABA
-consensus substitute). This works for the cohort-mean GABA+/Cr (3/3 vendors PASS) but leaves per-subject
-**GABA CRLB at ~8-24 %SD** - the baseline soaks up variance that a proper MM shape would not. An explicit
+consensus substitute). The baseline then takes up signal that an MM shape would describe. An explicit
 MM3co basis function lets LCModel model GABA and MM separately and lowers the GABA CRLB.
 
 ## The physics - MM3co is NOT the MM09-MM20 set (why the earlier attempt failed)
@@ -63,31 +62,12 @@ Osprey exposes four `coMM3` models; the two worth trying:
 built-in MM set - mirror Osprey's NSIMUL/CHSIMU pairing (the existing `megapress-biggaba-mm` profile
 already uses `nsimul=0` to suppress the built-in set; here NSIMUL counts the CHSIMU entries).
 
-## Implementation steps
+## Result
 
-1. **`controls.py`** - add a `megapress-biggaba-mm3co` profile. `diff` variant = the `megapress-biggaba`
-   options but with a **looser baseline** (the MM is now explicit, so drop `dkntmn` from 0.55 toward
-   LCModel's ~0.15-0.25) plus the `chsimu`/`chcomb`/`chrato`/`nsimul` tuples above. `off` variant
-   unchanged from `megapress-biggaba`. The per-vendor `FWHM_ppm` means the profile needs the basis
-   `HZPPPM` (or vendor) - either pass it through `control_options`, or compute in `write_control` where
-   `hzpppm` is already an argument (cleanest: thread `hzpppm` into the MM3co option builder).
-2. **`biggaba.py`** - report **GABA+ = GABA + MM30** for the `fixedGauss` model (LCModel emits both; sum
-   them, or read the `GABA+MM30` combination row when `chcomb` is set). For `3to2MM` the co-edited MM is
-   inside the single simulated component, so the `GABA` amplitude already means GABA-only and GABA+ is
-   `GABA + MM3co-component`. Keep the published comparison on **GABA+/Cr** (Big GABA reports GABA+).
-   Add the CRLB of the GABA(+) estimate to the per-subject CSV so the A/B is measurable.
-3. **`register` the profile** in `CONTROL_PROFILES`; add a `make` knob or `--control-profile
-   megapress-biggaba-mm3co` path so it is opt-in alongside the current stiff-baseline run.
-
-## Validation (A/B vs the current stiff baseline)
-
-Run the full 3-vendor Big GABA MEGA-PRESS both ways and compare:
-- **Primary win condition:** median GABA(+) **CRLB drops** materially below the current 8-24 %SD.
-- **Must not regress:** GABA+/Cr stays in published-consensus agreement (the current 3/3 PASS,
-  max-norm MAE ~= 0.099) and the per-vendor CV does not inflate.
-- **Guard:** watch GABA<->MM3co collinearity (both at 3.0 ppm) - if LCModel trades them, the *sum* GABA+
-  stays stable but GABA-only is unreliable; that is acceptable (Big GABA reports GABA+), but flag it.
-- Compare `fixedGauss` vs `3to2MM`; keep whichever lowers CRLB without moving GABA+/Cr.
+`results/quant_biggaba_megapress/approach_comparison.md` and
+`results/quant_wand_megapress/approach_comparison.md` compare both models with the default. `controls.py` has
+the profiles `megapress-biggaba-mm3co` and `megapress-biggaba-mm3co-gsoft`, and `refit-megapress` applies them
+to an existing run. GABA+ is then the sum `GABA+MM30`.
 
 ## Risks / notes
 
@@ -97,8 +77,3 @@ Run the full 3-vendor Big GABA MEGA-PRESS both ways and compare:
   deliverable framing stays "lower CRLB at equal cohort accuracy."
 - Licensing: the CHSIMU/CHCOMB/CHRATO strings are a faithful port of Osprey (`osp_fitInitialise.m`,
   GPL/BSD per Osprey) - credit Osprey in the profile comment; our profile wiring is AGPL-3.0-or-later.
-
-## Effort
-
-Small: a `controls.py` profile + a reporting tweak in `biggaba.py` + one A/B validation run. No `.basis`
-editing, no FID synthesis, no new dependency - the LCModel-native `CHSIMU` route is why.

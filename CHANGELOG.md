@@ -1,5 +1,49 @@
 # Changelog
 
+## 1.1.0
+
+Reconstruction from Siemens Twix files:
+
+- Samples that a sequence records before the echo are dropped. All WAND files have 26 and the
+  files of phantom series E6 have 20, which had put a large linear phase into the spectra.
+- The edit states of `eja_svs_mpress` are `Eco` 0 for off and 1 for on. They were exchanged in
+  the presets, and in the benchmark records of E6 to E11 and E13 to E16. A warning is given when
+  NAA is higher with editing on than off.
+- Signals are conjugated before the alignment instead of after it, so its windows in ppm cover the
+  peaks they are meant for. ON is aligned to OFF on the spectrum, and both states take the
+  reference shift of NAA with editing off.
+- The edit states are told apart by NAA instead of by their total energy.
+- `realign-full` inverts a difference only if NAA has the sign it has in OFF. It had looked at the sign of the
+  difference alone, which depends on the phase of the data, and inverted 14 phantom spectra.
+- In Big GABA and WAND, ON is aligned to OFF on the residual water or on choline, whichever leaves less
+  of the creatine peak at 3.92 ppm. The choice was made on NAA, which editing suppresses, and the fit to
+  choline could stop at a wrong peak: 5 WAND acquisitions were shifted by about 20 Hz, which gave
+  values of GABA+/Cr of up to 3.6.
+
+Runs:
+
+- The preprocessing profile `none` applies none. It had taken the profile recorded for the series
+  in `info.json`, which was chosen on the same phantoms; `auto` now asks for that.
+- A fit counts as finished only when LCModel completed it for the present inputs.
+
+Results in vivo:
+
+- GABA+/Cr and creatine are not limited any more. The limit of 0.4 on GABA+/Cr had removed 22 of 67 GE
+  subjects of Big GABA with an acceptable CRLB. The reports also have the median over all fits.
+- The spread is also given as a robust CV. With one vendor the match with the published pattern is
+  reported as not testable, since that vendor sets the calibration.
+- Glutathione is reported; it had been looked up under another name.
+- Big GABA PRESS has the tissue correction, with its own echo time and the relaxation of creatine.
+  The creatine reference of the MEGA-PRESS water scale has the relaxation of creatine.
+
+Results with known truth:
+
+- The best arm of a phantom series is chosen among arms with all its spectra, and its error is also
+  given with leave-one-out choice. `arm_comparison_common_spectra.csv` has every arm on the same spectra.
+- The fitting challenge is scored in the metric of the phantoms, and has GPC+PCho and Glc+Tau.
+
+Package: `scipy` is listed as a dependency, and Python 3.11 is the oldest version, as NumPy needs it.
+
 ## 1.0.3
 
 - GE P-files with one echo and a frame for each excitation (Big GABA PRESS of sites G7 and G8)

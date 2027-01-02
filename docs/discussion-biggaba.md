@@ -1,122 +1,59 @@
-# Big GABA discussion - in-vivo multi-vendor MEGA-PRESS GABA+ quantification
+# Big GABA: edited MEGA-PRESS and PRESS in vivo
 
-Companion to `docs/discussion-benchmark.md` (the phantom benchmark). This covers the in-vivo
-Big GABA subsystem: GABA+-edited MEGA-PRESS across three vendors (GE / Philips / Siemens),
-quantified with LCModel and evaluated against the published cross-site consensus. Scope, data
-layout and processing detail live in `docs/biggaba-scope.md`; this document reports the final
-results and how to reproduce them.
+Big GABA has spectra of healthy brains at 3 T from GE, Philips and Siemens scanners at many sites. There
+is no known truth for a subject. The results are judged by the spread between subjects, and by the
+pattern over vendors that the study published (Mikkelsen et al., NeuroImage 2017 and 2019).
+`biggaba-scope.md` describes the data and the processing.
 
-## What is quantified
+The numbers are in the generated files:
 
-`external/data-biggaba` is a multi-vendor, multi-site **in-vivo** brain MRS dataset (3T, no
-per-subject ground truth). We quantify the TE68 GABA+-edited MEGA-PRESS acquisition per subject:
-the edited **difference** spectrum gives GABA+ (GABA + co-edited macromolecule), and the
-co-registered **edit-off** spectrum gives the reference metabolites (tCr, NAA, Glu, Gln, mI, GSH).
-All three vendors' proprietary formats are read with self-contained code - Siemens Twix
-(`mapvbvd`), Philips SDAT/SPAR (`philips_sdat.py`, VAX-F floats), GE P-file (`ge_pfile.py`, a
-faithful port of Gannet `GELoad.m`) - feeding a shared Osprey-order MEGA reconstruction tail.
+- `results/quant_biggaba_megapress/approach_comparison.md`: each basis and macromolecule model;
+- `results/quant_biggaba_megapress/biggaba_reference_match.md`: the comparison with the published values;
+- `results/quant_biggaba_megapress/biggaba_reproducibility.md`: per site and vendor;
+- `results/quant_biggaba_press/biggaba_press_report.md`: unedited PRESS, TE 35 ms.
 
-## Primary metric
+## Edited MEGA-PRESS, TE 68 ms
 
-There is no per-subject truth in vivo, so - matching the repo's relative-concentration philosophy -
-the acceptance metric is **agreement with the published Big GABA consensus** (Mikkelsen et al.,
-NeuroImage 2017 / Big GABA II 2019) on the scale-invariant **GABA+/Cr**, plus **within-cohort
-reproducibility (CV)**. An LCModel edited-difference GABA+/Cr sits on a different absolute scale
-from the published Gannet values, so a single global calibration factor is removed and the
-per-vendor pattern + CV are tested (`biggaba_reference_match`).
+GABA+/Cr is the GABA of the difference spectrum over the creatine of the edit-off spectrum. A fit counts
+with a CRLB of at most 20 percent, whatever its value. One calibration factor over all vendors is removed
+before the comparison, as LCModel and Gannet have different scales; a vendor matches within 2 published SD.
 
-## Headline results - all three vendors scored and pass
+- All 67 GE, all 101 Philips and 54 of 60 Siemens subjects have an acceptable CRLB with the default fit.
+- **The default (Kaiser basis, stiff baseline) does not reproduce the published pattern.** GE is 2.4 SD
+  too high after the calibration, and the max-normalised error of the vendor means is 0.154.
+- The Govindaraju basis matches all three vendors (0.115), with the same subjects and a smaller spread in
+  each vendor. Both models with a macromolecule at 3.0 ppm match as well (0.075 and 0.083).
+- These differences are weak evidence for a ranking: three vendor means are compared after one free
+  factor is removed.
 
-Full 3-vendor cohort with the **default `megapress-biggaba`** (stiff-baseline) profile: global
-calibration x0.434, **max-normalised MAE 0.125**, **3/3 vendors scored, 3/3 match -> overall PASS**.
+Releases before 1.1.0 dropped fits with GABA+/Cr above 0.4. That removed 22 GE subjects with a good CRLB,
+brought the GE mean down, and made all vendors match with the default. It also made the Govindaraju
+basis, whose values are higher, look as if it failed for most GE subjects.
 
-| Vendor | n (QC) | calibrated GABA+/Cr | published | CV (ours / pub) | verdict |
-| --- | --- | --- | --- | --- | --- |
-| GE | 45 | 0.149 | 0.123 | 13 % / 11.5 % | [ok] |
-| Philips | 101 | 0.113 | 0.111 | 17 % / 11.6 % | [ok] |
-| Siemens | 53 | 0.098 | 0.116 | 23 % / 10.7 % | [ok] |
+## Macromolecules
 
-The explicit-MM3co `megapress-biggaba-mm3co-gsoft` profile lowers this cross-vendor MAE to **0.066**
-and lifts QC yield (GE 45->59, Philips to 97) - but reports GABA+ on the combined `GABA+MM30`
-(whole-peak) scale, which overshoots the GABA+/Cr QC ceiling on WAND (near-total QC failure). So the
-stiff baseline is kept as the reliable default and gsoft is a documented per-dataset refinement (needs
-QC re-tuning); see `docs/best-lcmodel-baseline.md` and `results/quant_biggaba_megapress/approach_comparison.md`.
+The difference bases have no macromolecule at 3.0 ppm, so the default takes it up in GABA and a
+stiff baseline. `mm3co-fixedGauss` and `mm3co-gsoft` add a Gaussian line there and report the sum
+`GABA+MM30`. GABA and that line overlap almost completely, so only the sum is well determined, and its
+scale differs from that of the default. `mm3co-scope.md` has the details.
 
-The per-vendor CVs track the published 11-17 %. The all-metabolite relative concentrations (edit-off
-fit, per vendor) are physiological and reproducible - NAA/Cr ~= 1.3, Glu/Cr ~= 0.7-0.8, mI/Cr ~=
-0.6-0.8, GSH/Cr ~= 0.17-0.27, Gln/Cr ~= 0.17-0.20 across all vendors, all within a physiological 3T
-band and mostly at CV 8-22 % (see `biggaba_metabolite_relative.csv`). So the pipeline generalises
-beyond GABA: the whole edit-off spectrum quantifies to literature-consistent, reproducible values.
+## Scale to water
 
-## Key findings
+GABA+/water differs between vendors by more than biology allows, as the vendors scale their water
+reference differently. `biggaba_water_calibration.csv` has a factor for each vendor that sets
+its median creatine to 8 mM. These calibrated values cannot test differences between vendors. GABA+/Cr does
+not depend on this scale.
 
-- **The edit ON/OFF is interleaved inside the single TE68 file**, per vendor (Siemens Twix `Eco`
-  counter; Philips SDAT row alternation; GE dual-echo / frame alternation) - *not* the `_68`/`_80`
-  file pair (`_80` is a separate TE80 experiment). Averaging over the edit dimension then
-  differencing two TEs was the original bug; the per-vendor within-file split collapsed the cohort
-  CV from 55-297 % to the published 11-24 %.
-- **GE needed a faithful `GELoad.m` port.** The GE sites have heterogeneous geometry (8-vs-32 coils,
-  2000-vs-5000 Hz even within rev-24, dual-echo `nechoes=2`); a naive reader only worked for one
-  site (3/67 pass). The port - correct per-branch frame accounting, receiver-outermost/echo-major
-  layout, the two echoes as the two edit conditions, the `noadd` phase-cycle sign flip, and
-  *deliberately no* final conjugation (our bases are non-conjugated) - lifted GE to 45/67 pass,
-  median GABA CRLB 66-999 -> 4-6 %SD.
-- **Macromolecule handling - stiff baseline is the default; explicit MM3co is a refinement.** The
-  default stiff spline baseline (`dkntmn=0.55`) absorbs the ~3.0 ppm co-edited MM uniformly (Big GABA
-  consensus; MAE 0.125, robust QC). Modelling MM3co explicitly via LCModel's `CHSIMU`/`CHCOMB`
-  (Osprey's method, not a `.basis` edit - `megapress-biggaba-mm3co-gsoft`: a 3.0 ppm MM Gaussian + a
-  soft `GABA/MM30=1.0` constraint) cuts the cross-vendor MAE to **0.066**, lifts QC yield, and recovers
-  a physical GABA-only split (unconstrained fixedGauss collapses GABA->0 - GABA and MM are collinear at
-  3.0 ppm, only the sum is stable). **But** it reports GABA+ as the combined `GABA+MM30` (whole-peak)
-  value, on a higher scale that overshoots the fixed GABA+/Cr QC ceiling for other cohorts (WAND: QC
-  collapse). Per-fit GABA CRLB was already low (5-7 %SD), so the gain is accuracy, not precision. So
-  gsoft is a promising refinement pending per-dataset QC re-tuning, not the reliable default. An earlier
-  explicit Osprey MM *basis* (MM09-MM20) underperformed - those cancel in ON-OFF; MM3co is the one MM
-  that survives editing. Full A/B in `docs/mm3co-scope.md`, `docs/best-lcmodel-baseline.md`, and the
-  per-dataset `approach_comparison.md`.
+## Unedited PRESS
 
-## Short-TE PRESS (unedited)
-
-The dataset also has a short-TE PRESS acquisition (TE=35 ms, unedited) per subject. It is
-quantified with the **official LCModel provided 3T PRESS basis** (Provencher,
-`external/basis-dist/lcmodel/press/3t/press_te35_3t_v3.basis`), the same three vendor readers minus the edit machinery
-(`reconstruct_press_subject`: average all transients -> one spectrum + water, ECC, Cr referencing,
-HLSVD water removal), a standard `press-biggaba` control, and `run-biggaba --acquisition press`.
-`collect_press_results` reports per-vendor median +/- CV of each metabolite relative to tCr and NAA.
-
-Full cohort (219 subjects, **214/219 NAA-QC pass** - Philips 104/104, GE 67/67, Siemens 43/48): the
-relative concentrations are physiological and reproducible across all three vendors - NAA/tCr
-1.37-1.45 (CV 6-10%), Glu/tCr 1.28-1.41, mI/tCr 0.77-0.80, GSH/tCr 0.18-0.21, Tau/tCr 0.25-0.29.
-Short-TE resolves the coupled metabolites (notably Glu) better than the TE68 edit-off. Two honest
-caveats: Gln/tCr runs borderline-high (0.42-0.57; the well-known Glu/Gln overlap at 3T short-TE), and
-**GABA is low-n / unquantifiable in unedited PRESS** (CRLB > 20 %SD) - which is precisely why the
-MEGA-PRESS editing experiment exists.
-
-## Known limitations
-
-- **Absolute GABA+/water - now per-vendor calibrated.** The raw MEGA edit-off Cr scale differed
-  ~60x across vendors (Siemens ~14, GE ~20, Philips ~600). Diagnosis: the short-TE **PRESS**
-  acquisition has *correct* absolute water scaling (tCr 7-11 mM, physiological, all vendors), so the
-  offset is MEGA-specific - a vendor water-reference convention, not a fit problem. Two fixes: a real
-  Philips MEGA water bug (the `_ref` .sdat stores signal in only half its rows; the other half are
-  exactly zero, so naive averaging halved the water - now dropped), and a **creatine-referenced
-  per-vendor calibration** anchored to the physiological tissue tCr (~8 mM, which PRESS reaches
-  directly): `factor = accepted tCr / median(cr_off)` per vendor, applied to GABA+/water. The
-  calibrated GABA+/water is now physiological and cross-vendor comparable (Philips 2.04, Siemens 1.74,
-  GE 2.83 mM; see `biggaba_water_calibration.csv` and the calibration section of
-  `biggaba_reproducibility.md`). GABA+/Cr and the CVs are scale-invariant and unchanged.
-- **GABA CRLB** in single-voxel MEGA-PRESS without an MM basis component is inherently ~15-25 %SD;
-  this bounds per-subject precision (not the cohort-mean agreement).
+LCModel's own 3 T basis is used. 214 of 219 subjects have an acceptable NAA. Medians of NAA, Glu, mI, GSH and Tau
+over creatine lie in the ranges expected at 3 T; Gln of Siemens is above its range. GABA has an acceptable CRLB in
+60 of 219 subjects only, which is why it is measured by editing.
 
 ## Reproduce
 
+```sh
+make quant_biggaba_megapress
+make quant_biggaba_press
+make biggaba-reference       # compare an existing run with the published values again
 ```
-make quant_biggaba_megapress      # full 3-vendor run -> runs/quant_biggaba_megapress/ (per-subject + reproducibility
-                        # CSVs, biggaba_metabolite_relative.csv, biggaba_reference_match.md/.json)
-make biggaba-reference  # re-score an existing run against the published values (no LCModel)
-make quant              # phantom + Big GABA + the combined docs/relative-concentration-baseline.md
-```
-
-Outputs are written to `runs/quant_biggaba_megapress/` (not auto-published to `results/`). The reference-match
-markdown reports the per-vendor verdict; the reproducibility markdown reports the QC-passing cohort
-with its exclusion accounting.

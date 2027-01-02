@@ -1,6 +1,6 @@
-grouping,group,vendor,n_subjects,n_qc_pass,qc_pass_fraction,gaba_water_mean,gaba_water_std,gaba_water_cv_percent,gaba_cr_mean,gaba_cr_std,gaba_cr_cv_percent
-site,anteriorcingulate,Siemens,158,153,0.968354,5.04173,0.561068,11.1285,0.29851,0.0215237,7.21036
-site,occipital,Siemens,157,151,0.961783,6.36098,0.552215,8.68128,0.346058,0.0238854,6.90214
-site,rightauditory,Siemens,138,60,0.434783,7.72062,0.855642,11.0826,0.365803,0.0228024,6.23351
-site,smleft,Siemens,158,133,0.841772,5.44472,0.439838,8.07824,0.313794,0.02139,6.81657
-vendor,Siemens,Siemens,611,497,0.813421,5.8738,1.03684,17.652,0.32517,0.0329334,10.1281
+grouping,group,vendor,n_subjects,n_qc_pass,qc_pass_fraction,gaba_water_mean,gaba_water_std,gaba_water_cv_percent,gaba_cr_mean,gaba_cr_std,gaba_cr_cv_percent,gaba_cr_median,gaba_cr_robust_cv_percent,n_fits,gaba_cr_all_median
+site,anteriorcingulate,Siemens,158,153,0.968354,3.37769,0.398672,11.8031,0.232493,0.0255275,10.9799,0.230836,8.85773,158,0.230074
+site,occipital,Siemens,157,148,0.942675,4.03579,0.443676,10.9935,0.238261,0.0257565,10.8102,0.238299,7.26164,157,0.237032
+site,rightauditory,Siemens,138,138,1,5.16717,0.874402,16.9223,0.366824,0.0754633,20.5721,0.362681,20.5686,138,0.362681
+site,smleft,Siemens,158,116,0.734177,3.45656,0.555256,16.0638,0.220114,0.0382829,17.3923,0.230191,13.1633,158,0.210132
+vendor,Siemens,Siemens,611,555,0.908347,4.01462,0.925837,23.0616,0.264845,0.0745295,28.1408,0.241771,13.9803,611,0.238623
